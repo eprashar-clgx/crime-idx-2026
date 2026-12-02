@@ -7,9 +7,11 @@
 # - New worktrees branch from origin/main at ../<repo>.worktrees/<branch>.
 # - Gitignored data/{raw,interim,processed,temp} and .venv are symlinked from the root checkout.
 # - Re-running for an existing worktree reuses it and resumes the session.
+# - Outside the worktree, it opens a new VS Code window whose folder-open task (git-excluded
+#   .vscode/tasks.json) starts the session there. Inside it, or with --no-code, it starts here.
 set -euo pipefail
 
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 n="" slug="" code=1 launch=1 dry=0
 for a in "$@"; do
@@ -28,6 +30,7 @@ run() { if (( dry )); then echo "+ $*"; else "$@"; fi; }
 
 # Main checkout, located from this script (follows symlinks), so it works from any folder or worktree
 here="$(dirname "$(readlink -f "$0")")"
+caller="$(pwd -P)"
 root="$(cd "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
 cd "$root"
 
@@ -71,7 +74,50 @@ if [[ -d "$root/.venv" && ! -e "$wt/.venv" ]]; then
   run ln -s "$root/.venv" "$wt/.venv"
 fi
 
-if (( code )) && command -v code >/dev/null; then run code -n "$wt"; fi
+# Write a folder-open task that starts the session in the new window's terminal. Untracked
+# files go in the shared info/exclude; existing files are left alone.
+write_autostart() {
+  local dir="$wt/.vscode" exclude f
+  exclude="$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude"
+  if (( dry )); then echo "+ write $dir/{tasks,settings}.json"; return; fi
+  mkdir -p "$dir" "$(dirname "$exclude")"
+  for f in tasks.json settings.json; do
+    grep -qxsF "/.vscode/$f" "$exclude" || echo "/.vscode/$f" >> "$exclude"
+  done
+  # Login shell so ~/.local/bin (copilot) is on PATH in the task terminal.
+  [[ -e "$dir/tasks.json" ]] || cat > "$dir/tasks.json" <<JSON
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Copilot: issue #$n",
+      "type": "process",
+      "command": "bash",
+      "args": ["-l", "\${workspaceFolder}/bin/start-issue", "$n", "--no-code"],
+      "options": {"cwd": "\${workspaceFolder}"},
+      "presentation": {"reveal": "always", "focus": true, "panel": "dedicated"},
+      "runOptions": {"runOn": "folderOpen", "instanceLimit": 1},
+      "problemMatcher": []
+    }
+  ]
+}
+JSON
+  [[ -e "$dir/settings.json" ]] || printf '{\n  "task.allowAutomaticTasks": "on"\n}\n' > "$dir/settings.json"
+}
+
+wt_real="$(cd "$wt" 2>/dev/null && pwd -P)" || wt_real=""
+in_wt=0
+[[ -n "$wt_real" && "$caller/" == "$wt_real/"* ]] && in_wt=1
+
+if (( code && !in_wt )) && command -v code >/dev/null; then
+  (( launch )) && write_autostart
+  run code -n "$wt"
+  if (( launch )); then
+    echo "Opened $wt in a new VS Code window; Copilot starts in its terminal."
+    echo "(If it doesn't: trust the folder, or run Tasks: Run Task > Copilot: issue #$n.)"
+    exit 0
+  fi
+fi
 
 # A session exists if this script launched one (marker in the worktree's git dir)
 # or one was named after the branch by hand.
