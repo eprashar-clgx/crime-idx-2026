@@ -41,6 +41,11 @@ notebook (`02`) or overfit the LOCO folds.
    **experiment log** storing a summary row plus the run's out-of-sample predictions, so
    per-city and future metrics are recomputable without refitting. `run_cv` stays unaware
    of the log.
+   *Note (2026-12):* `02a_predictor_selection` was never committed. Selection ran
+   outside any committed notebook, on the library code — `distributions/screening.py` (screening rules) and
+   `models/selection.py` (stepwise, `StopRule`), with tuning in `models/tuning.py` — and
+   its outcome is recorded in Amendment 1 below and in `PREDICTOR_SETS["selected_v1"]`.
+   The rule that `02` names promoted sets only still holds.
 8. **After the freeze:** add XGBoost as a comparison estimator, rerun `02`, then tune the
    preferred model with Optuna on `r2_oos` subject to `recall@10` ≥ the untuned model.
 
