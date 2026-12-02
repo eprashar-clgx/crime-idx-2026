@@ -10,7 +10,7 @@ def load_model_data(bg_all):
 
     NOTE: the existing NeighborhoodScout model artifact is used here only to obtain
     `population` (and existing model score columns for carrier_eval). Flagged in
-    docs/adr/0001 as a coupling to revisit.
+    docs/decisions/0001 as a coupling to revisit.
     """
     crisk_df, meta = pyreadstat.read_sav(str(MODEL_SAV))
     # Filter to our universe

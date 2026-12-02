@@ -3,7 +3,7 @@
 H1: a stop within a short walk of a convenience store / liquor store / ATM is riskier.
 H3: a stop that is BOTH facility-adjacent AND all-night is disproportionately risky.
 
-Design rule (see docs/hypothesis.md §4.3 / docs/transit_eda_plan.md §4): build the
+Design rule (see docs/features/transit_eda_plan.md §4): build the
 interaction at STOP level first, then aggregate to BG. Multiplying two BG-level averages
 would falsely light up a BG that has a facility-adjacent daytime stop and a separate
 all-night stop elsewhere.
@@ -110,7 +110,7 @@ def add_risky_flags(stops: pd.DataFrame, facilities_by_cat: dict[str, pd.DataFra
 def aggregate_stops_to_bg(stops: pd.DataFrame, key: str = "geoid") -> pd.DataFrame:
     """Aggregate per-stop features to BG-level transit predictors, keyed by ``geoid``.
 
-    Produces (see docs/transit_eda_plan.md §5), per BG:
+    Produces (see docs/features/transit_eda_plan.md §5), per BG:
         transit_stop_count, transit_service_intensity (sum weekday trips/day),
         transit_overnight_stop_count, transit_overnight_stop_share,
         transit_risky_stop_count, transit_risky_stop_share,          (H1)

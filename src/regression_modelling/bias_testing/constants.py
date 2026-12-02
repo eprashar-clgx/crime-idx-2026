@@ -3,7 +3,7 @@ predictor registry (`FEATURE_SOURCES`/`PREDICTOR_COLS`). Per ADR 0004, these col
 are used only to check that predictors carry a crime signal that is not merely a proxy
 for a protected attribute; leakage into the fit is impossible by construction.
 
-`config.py` holds paths only — this file holds the registry (see docs/CONTEXT.md).
+`config.py` holds paths only — this file holds the registry (see docs/architecture.md).
 """
 
 # Protected attributes pulled from the same ACS `.sav` as the demographic predictors, but
