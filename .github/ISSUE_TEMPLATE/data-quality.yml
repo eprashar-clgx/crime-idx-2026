@@ -35,5 +35,23 @@ body:
       value: |
         **Read first:** files + line ranges (and what to skip)
         **Data:** BQ tables or data/interim caches, keys (geoid), grain, target and city pool
-        **Decisions:** already made; names to use (docs/CONTEXT.md terms)
+        **Decisions:** already made; names to use (docs/glossary.md terms)
         **Gotchas:** conflicts with other issues, slow notebooks, domain rules at risk, open questions
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions needed
+      description: >-
+        Optional. Choices this work must make or has made. Each one gets a numbered record in
+        docs/decisions/ (see docs/decisions/README.md). Leave blank if none.
+    validations:
+      required: false
+  - type: textarea
+    id: concepts
+    attributes:
+      label: Concepts touched
+      description: >-
+        Optional. Long design questions this work reopens or settles, linking the doc in
+        docs/concepts/ (or "new: <question>"). Leave blank if none.
+    validations:
+      required: false

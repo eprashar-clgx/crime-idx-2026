@@ -4,7 +4,7 @@ Consumes the `results.FoldRun` contract and nothing else — in particular it ne
 imports `training`, so metrics stay indifferent to how a run was produced. A new fold
 protocol or estimator arrives here already supported.
 
-The vocabulary is fixed in CONTEXT.md ("Metric vocabulary"); the short version:
+The vocabulary is fixed in docs/glossary.md ("Evaluation (metrics)"); the short version:
 
 - **Skill scores** (`r2_oos`, `skill`) are level-sensitive — they punish a model that
   ranks correctly but sits at the wrong level.
@@ -310,7 +310,7 @@ def within_corr2_pooled(run: FoldRun) -> float:
     Deliberately not called "R²": it is affine-invariant, so a model that ranks a city
     correctly but levels it badly scores identically to one that gets both right. The
     level-sensitive counterpart is `r2_oos`; the gap between them is the calibration
-    debt. See the metric vocabulary in CONTEXT.md.
+    debt. See "Evaluation (metrics)" in docs/glossary.md.
     """
     rate_col = _rate_col(run.mode, run.category)
     r2s = []

@@ -24,7 +24,7 @@ signal that defines the top tier is missing.
 ## 2. Constraints on candidate features
 
 - **No jobs/employment predictors.** A state DOI rejected a jobs-within-1-mile feature
-  (`docs/CONTEXT.md`, "regulator-rejected predictor").
+  (`docs/glossary.md`, "regulator-rejected predictor").
 - **No protected attributes or close proxies** (race, sex, age, income as a group trait).
 - **Licensing:** public-domain or attribution-only sources. No share-alike (OSM/Overture are
   ODbL, see `roadway_plan.md` §5).

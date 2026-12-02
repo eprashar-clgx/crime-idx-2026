@@ -3,7 +3,7 @@
 `build_transit(city)` materializes a per-city contribution; `build_all_transit()` stacks
 all POC cities into data/interim/sources/transit.parquet — the parquet the `transit`
 FeatureSource (backend="file") reads via `pull_source`. Building is out-of-band: nothing
-in the normal pull path triggers it (see docs/adr/0002-gtfs-transit-ingestion.md).
+in the normal pull path triggers it (see docs/decisions/0002-gtfs-transit-ingestion.md).
 
 Reuses the shared foundation for the spatial join (same pattern as crime ingestion):
 `load_state_block_groups` + `label_bgs_within_city`, then sjoin stops within BG polygons.

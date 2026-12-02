@@ -298,8 +298,8 @@ def demean_by_city(df: pd.DataFrame, predictors, city_col: str = "city") -> pd.D
 def predictor_set(name: str, category: str, transit: str = "gtfs") -> list[str]:
     """Materialize a named predictor set into a column list.
 
-    `name` is one of `PREDICTOR_SETS` ("ours" | "ours+approved" | "ours+risky+roadway"),
-    optionally suffixed "+agency" to append the target-paired agency anchor column — the
+    `name` is a key of `PREDICTOR_SETS` (current default: "selected_v1"; also "final10",
+    "ours", "ours+approved", "ours+risky+roadway"), optionally suffixed "+agency" to append the target-paired agency anchor column — the
     LEVEL feature that carries cross-city calibration. The historical name
     "ours+approved+agency" resolves as before.
 

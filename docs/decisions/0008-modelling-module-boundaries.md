@@ -35,19 +35,26 @@ cities as have usable incident data.
 
 ## Decision
 
+The decision is the layout that shipped in Landing 2 (below). Design-time sketch names are
+noted as "(sketch: …)" because ADR 0009 and older notes quote them: `harness` became
+`training`, `scorecard` became `metrics`, and the proposed `src/incumbent_eval/` became
+`models/incumbent.py`.
+
 ### 1. The outer `src/` structure stands; `regression_modelling` keeps its name
 
 ADR 0001's "one folder per statistical task" still holds. The friction is *inside*
 `models/`, not in the top-level split, so the fix belongs there.
 
-### 2. `models/` splits four ways, by the question each module answers
+### 2. `models/` splits by the question each module answers
 
 | module | purpose |
 |---|---|
-| `dataset` | **what we model**: eligible cities, eligible block groups, and the target column on its stated scale |
-| `harness` | **how we fit**: split protocol, fold fitting, estimator choice. Produces a `FoldRun` |
-| `scorecard` | **what we report**: every metric and the comparison table, one name per concept |
+| `dataset` | **what we model**: eligible cities, eligible block groups, the target column on its stated scale, and named predictor sets |
+| `training` (sketch: `harness`) | **how we fit**: split protocol, fold fitting, estimator choice, one orchestrator `run_cv`. Produces a `FoldRun` |
+| `results` | **what a run looks like**: the `FoldRun` contract, imported by both sides so `metrics` never imports `training` |
+| `metrics` (sketch: `scorecard`) | **what we report**: every metric and the comparison table, one name per concept |
 | `diagnostics` | **why it behaves this way**: per-city and per-feature explanation of a `FoldRun` |
+| `incumbent` | **what we must beat**: the deployed agency-scale model expressed as a `FoldRun` (see §3) |
 
 `model.py` becomes `inference` — the explanatory path (coefficients, HC3, Moran's I),
 which answers a different question from the prediction path and keeps its own seam.
@@ -56,19 +63,25 @@ A finer split (separate `pool`, `target`, `protocol`, `fit` modules) was rejecte
 those four would be shallow, with interfaces nearly as complex as their bodies, and
 understanding a single run would mean bouncing between eight files.
 
-### 3. The incumbent is promoted out of `models/`, as `incumbent_eval`
+Modules added after Landing 2 (`selection`, `tuning`, `attribution`, `levelling`,
+`figures`, `agency_comparison`) follow the same one-question rule; `docs/architecture.md`
+lists them.
+
+### 3. The incumbent becomes a `FoldRun`, in `models/incumbent.py`
 
 Scoring the deployed model against observed crime involves no fitting and no split
-protocol; it is a different task, which is precisely why `baseline.py` ended up
-*imitating* the run schema instead of using it. It moves to `src/incumbent_eval/`.
+protocol, which is precisely why `baseline.py` ended up *imitating* the run schema
+instead of using it. It is rewritten as `incumbent.py`, which returns a real `FoldRun`,
+so every metric and diagnostic scores it unchanged.
 
 Named for its subject rather than its role: "baseline" is relative (it collides with
-the archived per-city OLS baseline, a different concept in the same glossary), and
-`incumbent_eval` parallels `carrier_eval` — same verb, different ground truth.
+the archived per-city OLS baseline, a different concept in the same glossary).
 
-`incumbent_eval` and `carrier_eval` both score the deployed model and may eventually
-want a shared scoring interface. **We are not building that seam now.** One adapter is
-a hypothetical seam; two is a real one. The overlap is recorded, not implemented.
+The design sketch moved it out of `models/` to `src/incumbent_eval/`, parallel to
+`carrier_eval`. Landing 2 kept it in `models/` (see Final layout). `incumbent` and
+`carrier_eval` both score the deployed model and may eventually want a shared scoring
+interface. **We are not building that seam now.** One adapter is a hypothetical seam;
+two is a real one. The overlap is recorded, not implemented.
 
 ### 4. Scale-up is a city pool, not a module
 
@@ -88,11 +101,12 @@ pool definitions.
 Docs name the concept; they do not assert a city count. Counts in prose are what
 drifted.
 
-### 5. `harness` takes a fold generator, not a protocol string
+### 5. `training` takes a fold generator, not a protocol string
 
 The split protocol is the thing we expect to vary. Today: LOCO (extrapolation) and
 stratified 80/20 (interpolation). Plausibly next: spatially-blocked folds, if LOCO
-still underperforms at 15-20 cities. `run_loco` currently hardcodes `loco_folds`.
+still underperforms at 15-20 cities. Before Landing 2, `run_loco` hardcoded `loco_folds`;
+`training.run_cv` now accepts `folds=`.
 
 Passing a protocol in means a new protocol is one new implementation, and every metric
 and diagnostic keeps working unchanged.
@@ -114,13 +128,13 @@ a figure or a styled frame**. Anything computing a number that reaches a deck be
 
 Three landings, in order:
 
-1. **Vocabulary and docs** — metric vocabulary in `CONTEXT.md`, the misleading metric
+1. **Vocabulary and docs** — metric vocabulary in `CONTEXT.md` (now `docs/glossary.md`), the misleading metric
    names corrected, the phantom `within_city_r2` removed, `target_pool` introduced,
    `architecture.md` corrected to describe what exists *today*.
 2. **Module split** — the boundaries above; notebook logic moves behind them.
 3. **`architecture.md` rewritten** to describe the new structure.
 
-Landing 1 is a prerequisite, not a warm-up: `scorecard` cannot be named while seven
+Landing 1 is a prerequisite, not a warm-up: `metrics` (sketch: `scorecard`) cannot be named while seven
 names mean R², and `dataset` cannot own "which cities" while the pool is defined three
 different ways.
 
@@ -129,7 +143,7 @@ different ways.
 - One place to look per question, and `cv.py` stops being the file everything lands in.
 - The `FoldRun` contract makes the incumbent just another run, so any diagnostic written
   for the refresh works on it for free.
-- `scorecard` is the project's first cheaply testable surface: it needs neither BigQuery
+- `metrics` (sketch: `scorecard`) is the project's first cheaply testable surface: it needs neither BigQuery
   nor a model fit, so two synthetic runs with known ranks can assert the comparison
   table. The repo currently has zero tests, largely because nothing else is this cheap.
 - Import churn across both notebooks, and a re-execution to confirm numbers are
@@ -146,9 +160,10 @@ different ways.
 
 ## Landing 2 — implemented
 
-The split is done. Final module names differ slightly from the sketch above (`training`
-rather than `harness`, `metrics` rather than `scorecard`), and three design questions
-were settled during implementation.
+The split is done. Final module names differ from the design sketch (`training`
+rather than `harness`, `metrics` rather than `scorecard`, `models/incumbent.py` rather
+than `src/incumbent_eval/`); the Decision section above now uses the final names. Three
+design questions were settled during implementation.
 
 ### Final layout
 

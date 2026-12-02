@@ -1,6 +1,6 @@
 """GTFS transit predictors for the regression_modelling task.
 
-Pipeline (see docs/adr/0002-gtfs-transit-ingestion.md, docs/transit_eda_plan.md):
+Pipeline (see docs/decisions/0002-gtfs-transit-ingestion.md, docs/features/transit_eda_plan.md):
 
     raw zip(s)                      feeds.read_stop_features / load_city_stops
       -> per-stop features          (span, overnight, trips/day, route types)
