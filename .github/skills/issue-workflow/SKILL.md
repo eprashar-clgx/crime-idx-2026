@@ -24,15 +24,15 @@ Every change to this repo follows: **GitHub issue → branch → PR → squash m
 
 6. Each sub-issue then goes through steps 1–5 independently. Close the parent once all its sub-issues are closed.
 
-New domain terms mentioned in the items (predictors, metrics, sources) belong in the sub-issue's scope as a `docs/CONTEXT.md` update.
+New domain terms mentioned in the items (predictors, metrics, sources) belong in the sub-issue's scope as a `docs/glossary.md` update. Decisions the item needs go in the issue's "Decisions needed" field, and long design questions it reopens go in "Concepts touched" (`docs/concepts/`).
 
 ### Context brief
 
 The planning session has already read the docs and made decisions. A brief in each issue hands that over, so the issue's session doesn't start from scratch. Write it under a `### Context` heading in the issue body:
 
-- **Read first:** exact files and line ranges (docs, ADRs, `src/` modules, notebook cells), and what the session can skip.
+- **Read first:** exact files and line ranges (docs, decision records in `docs/decisions/`, concept docs in `docs/concepts/`, `src/` modules, notebook cells), and what the session can skip.
 - **Data:** BigQuery tables or cached Parquet under `data/interim`, keys (`geoid`), grain, the target and city pool (`target_pool(target)`), and prior art in the repo.
-- **Decisions:** what's already settled with the user, and column, metric and term names to use (from `docs/CONTEXT.md`).
+- **Decisions:** what's already settled with the user, and column, metric and term names to use (from `docs/glossary.md`).
 - **Gotchas:** other issues that edit the same file, slow notebooks to avoid re-running, domain rules at risk (jobs predictors, protected attributes, ODbL data), and **open questions** the session must ask the user before writing code.
 
 Point to files rather than copying them, and keep it short (around 20 lines). Only write down facts you checked in this session; label anything unverified as an open question. If a brief turns out to be wrong after the issue starts, edit the issue (`gh issue edit <N> --body-file …`) and tell the user to have the issue's session re-read it.
@@ -66,10 +66,13 @@ The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It
 ## 3. Work
 
 - **Start from the brief.** Read the issue (`gh issue view <N>`) and its Context section first, then open only the files and line ranges it lists.
-- **Kick off with a plan, then wait.** Before editing anything, reply with the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Start work only after the user approves; resolve open questions before writing code. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/CONTEXT.md` and `docs/architecture.md` first.
+- **Kick off with a plan, then wait.** Before editing anything, reply with the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Start work only after the user approves; resolve open questions before writing code. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/glossary.md`, `docs/architecture.md` and `docs/decisions/README.md` first.
 - Follow `.github/copilot-instructions.md`: domain rules, module boundaries (ADR 0008), notebooks as drivers, predictor sets by name.
-- Use the vocabulary in `docs/CONTEXT.md`; add new concepts there (see the `domain-glossary` skill) and lint changed files before opening the PR.
-- Update `docs/architecture.md`, `docs/CONTEXT.md` or an ADR in the same branch when a module, concept or decision changes.
+- Use the vocabulary in `docs/glossary.md`; add new terms there (see the `domain-glossary` skill) and lint changed files before opening the PR.
+- **A decision made during the issue gets its own numbered record** in `docs/decisions/` (full or lightweight form, see `docs/decisions/README.md`) and a row in the log there. Changing an existing decision means a new record that supersedes it, or a dated amendment; don't rewrite history.
+- A long design discussion (options weighed, no quick answer) gets a concept doc in `docs/concepts/`, or an update to an existing one, linked from its decision record.
+- Update `docs/architecture.md` in the same branch when a module or its boundaries change.
+- Name doc files after their content (e.g. `loco-vs-spatial-block-cv.md`), never generic names such as `CONTEXT`, `notes` or `misc`.
 - Commit in small logical steps; end messages with `Refs #<N>` and the `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` trailer.
 
 ## 4. Pull request
@@ -80,6 +83,12 @@ Before opening the PR:
 poetry run pytest -q                                               # full suite must pass
 python3 .github/skills/domain-glossary/lint_glossary.py <changed files>
 ```
+
+Then check three things, and tick them (or mark n/a) in the PR template:
+
+- **Decision:** was anything decided? It has a numbered record in `docs/decisions/` and a row in the log.
+- **Glossary:** did a new term, predictor, metric or source appear? It's defined in `docs/glossary.md`.
+- **Concept:** did the work reopen or settle a question in `docs/concepts/`? That doc's "Current answer" and "Open points" are up to date.
 
 Re-execute a notebook only if its code or upstream logic changed. LOCO notebooks are slow (`02` ~8 min, `05` ~18 min); don't re-run them for markdown-only edits.
 
