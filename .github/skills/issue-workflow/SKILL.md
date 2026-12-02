@@ -55,7 +55,7 @@ gh issue create --title "<imperative summary>" --label <label> --body-file <body
 
 The root checkout stays on `main` and is used for planning. Each issue gets its own git worktree, a sibling folder on its own branch, so several issues can be in progress at once without interfering.
 
-The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It creates the worktree from `origin/main`, symlinks the gitignored `data/{raw,interim,processed,temp}` and `.venv` from the root checkout, opens VS Code, and launches a session named `<N>-<slug>` that is already in the worktree. In that case, skip this step. To start an issue for the user from another session (e.g. the planning session), run `bin/start-issue <N> --no-code --no-copilot` from the repo and tell them to run `start-issue <N>`, which resumes it.
+The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It creates the worktree from `origin/main`, symlinks the gitignored `data/{raw,interim,processed,temp}` and `.venv` from the root checkout, opens the worktree in a new VS Code window, and a folder-open task there launches a session named `<N>-<slug>` that is already in the worktree. In that case, skip this step. To start an issue for the user from another session (e.g. the planning session), run `bin/start-issue <N> --no-code --no-copilot` from the repo and tell them to run `start-issue <N>`, which resumes it.
 
 - Work in that folder in a dedicated Copilot session named after the branch; resume it later with `copilot --resume <N>-<slug>` (or re-run `start-issue <N>`).
 - If the current session is already inside the issue's worktree, skip this step.
