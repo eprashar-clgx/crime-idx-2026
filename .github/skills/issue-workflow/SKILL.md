@@ -65,7 +65,8 @@ The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It
 
 ## 3. Work
 
-- **Start from the brief.** Read the issue (`gh issue view <N>`) and its Context section first, then open only the files and line ranges it lists. Resolve its open questions with the user before writing code. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/CONTEXT.md` and `docs/architecture.md` first.
+- **Start from the brief.** Read the issue (`gh issue view <N>`) and its Context section first, then open only the files and line ranges it lists.
+- **Kick off with a plan, then wait.** Before editing anything, reply with the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Start work only after the user approves; resolve open questions before writing code. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/CONTEXT.md` and `docs/architecture.md` first.
 - Follow `.github/copilot-instructions.md`: domain rules, module boundaries (ADR 0008), notebooks as drivers, predictor sets by name.
 - Use the vocabulary in `docs/CONTEXT.md`; add new concepts there (see the `domain-glossary` skill) and lint changed files before opening the PR.
 - Update `docs/architecture.md`, `docs/CONTEXT.md` or an ADR in the same branch when a module, concept or decision changes.
