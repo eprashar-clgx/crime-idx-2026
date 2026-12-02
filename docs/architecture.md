@@ -2,12 +2,14 @@
 
 This repo supports the statistical tasks needed to build (and evaluate) a
 block-group crime-risk model. It is organized as **one module per task**, sharing a
-single foundation module. Ten POC cities (2025 incident data) are currently ingested;
-each modelling target runs on its own **target pool** of those cities, which grows as
-the POC scales.
+single foundation module. Cities with 2025 incident data are registered in `CITIES`;
+each modelling target runs on its own **target pool** of those cities
+(`target_pool(target)`), which grows as the POC scales.
 
-See `docs/CONTEXT.md` for the glossary and `docs/adr/0001-task-oriented-module-restructure.md`
-for the rationale behind this structure.
+This file is the developer view: module layout, data flow and design vocabulary. Domain
+terms and metric definitions are in `docs/glossary.md`; decisions are in
+`docs/decisions/` (see `docs/decisions/0001-task-oriented-module-restructure.md` for the
+rationale behind this structure).
 
 > **Status:** Some paths are built, others planned. Planned paths are marked
 > _(planned)_ so a reader can tell the target design from what currently exists.
@@ -22,12 +24,13 @@ src/
     boundaries.py    # city boundary + state block groups + within-city labelling
     crime.py         # load crime, sjoin to BGs, map categories, aggregate to BG counts
     rates.py         # population source, LODES jobs, per-1,000 rate normalization
+    scores.py        # weighted-score / relative-risk math (ADR 0005)
     plots.py         # general reusable map/plot helpers
   regression_modelling/            # TASK: POC crime-risk model rebuild
     config.py · constants.py       # PREDICTOR_COLS, TARGET_CATEGORIES, FEATURE_SOURCES
     data_wrangling/                # BQ/GCS ingestion, feature assembly, feature-⋈-target join
       sources.py · features.py · dataset.py · sql/{build,pull,explore}/
-    feature_engineering/           # winsorize, scale, log, spatial terms
+    feature_engineering/           # transforms.py: predictor functional forms ({col}_log, transit hurdle)
     distributions/                 # counts, distributions, corr, VIF; POI store-EDA; predictor screening (screening.py)
     models/                        # dataset/target, LOCO + holdout harness, metrics, stepwise selection, baseline
     bias_testing/                  # predictor-vs-protected-attribute (e.g. race) checks
@@ -35,7 +38,7 @@ src/
   carrier_eval/                    # SIDE-QUEST: evaluate the existing model vs carrier data
     config.py · constants.py
     evals.py         # load/aggregate carrier evals + merge to BG crime
-    scores.py        # compute_weighted_scores, extract_national_rates
+    scores.py        # re-exports the foundation's weighted-score math (carrier defaults)
 notebooks/           # mirrors the module tree, outside src/
 data/                # raw -> interim -> processed; catalogued in data/README.md
 ```
@@ -43,11 +46,15 @@ data/                # raw -> interim -> processed; catalogued in data/README.md
 ## Design principles
 
 - **One folder per statistical task.** Each module has a single goal; no ambiguous
-  names (`core`, `prediction`, `utils`).
+  names (`core`, `prediction`, `utils`) — name a module for what it does.
 - **One shared foundation.** `crime_blockgroup_mapping` is the only module both tasks
   import from — a single clean seam, no task-to-task dependency.
 - **`config.py` = paths only; `constants.py` per module.** Constants, dataclasses,
-  and registries never live in a global dumping ground.
+  and registries never live in a global dumping ground (a single global constants file
+  becomes the next `core`).
+- **Notebooks live outside `src/`**, in `notebooks/` mirroring the module tree.
+  Notebooks are drivers; importable logic lives in `src/`.
+- **Data lives outside `src/`**, catalogued in `data/README.md`.
 - **Split ingestion from modeling.** Slow BigQuery/GCS pulls cache to Parquet under
   `data/interim`; modeling reloads locally (`refresh=False` unless a cache is stale).
 - **Registry-driven sources.** Predictors declared as data in `FEATURE_SOURCES`
@@ -112,6 +119,11 @@ flowchart TD
 ## Stage detail
 
 ### crime_blockgroup_mapping (shared)
+Goal: **assemble a city's block-group crime table — counts, rates, population —** the
+substrate both `regression_modelling` and `carrier_eval` build on. The one place both
+tasks import from; replaces the old `core`. The city registry and crime taxonomy
+(`CityConfig`/`CITIES`, `NIBRS_TO_CATEGORY`, `CHICAGO_FBI_TO_CATEGORY`,
+`CRIME_CATEGORIES`) live in `constants.py`; paths in `config.py`.
 - **boundaries** — load the city polygon (Census places) and state block groups,
   label block groups within the city by centroid.
 - **crime** — load raw incident CSVs, spatial-join to block groups, map city-specific
@@ -119,23 +131,34 @@ flowchart TD
   exclude vandalism).
 - **rates** — obtain `population`, add LODES jobs (`c000`), normalize counts to
   per-1,000 rates (incl. daytime-adjusted); zero-population BGs -> NaN, never inf.
+- **scores** — the weighted-score / relative-risk math (`compute_weighted_scores`,
+  `extract_national_rates`) shared by both tasks (ADR 0005).
 - **plots** — reusable map/plot helpers used by both tasks.
 - Output: `data/interim/bg_crime/{city}.parquet`, consumed by both tasks.
 
 ### regression_modelling (POC task)
+Goal: predict block-group crime for cities we have not fit (the POC model rebuild).
 - **data_wrangling** — owns all task SQL under `sql/{build,pull,explore}` (one `SQL_DIR`).
   `run_bq_build(name)` materializes a BQ feature table from
   `sql/build/{name}.sql`; `pull_source(src)` reads it via `sql/pull/{name}.sql`,
   dispatches on backend, and caches to `data/interim/sources/{name}.parquet`.
   `assemble_features()` joins the demographic spine to every registry source on
   `geoid`; `dataset.build_model_table(city)` joins features to the target,
-  filters to inside-city BGs, imputes, and log-transforms.
-- **feature_engineering** — winsorizing, scaling, log transforms, and spatial terms
-  on raw predictors.
+  filters to inside-city BGs, imputes, and log-transforms. Spatial terms are built here
+  too: `*_lag6` spatial lags in the property build SQL, adjacent-BG `*_nbr` columns in
+  `neighbourhood.py`.
+- **feature_engineering** — `transforms.apply_transforms` only: applies the
+  `*_MODEL_TRANSFORMS` specs to raw predictors (`{col}_log`, and the transit hurdle split
+  into `transit_has_transit`). Winsorizing and scaling are not here: the target is
+  winsorized in `models/dataset.make_target`, and each estimator in `models/training`
+  owns its fold-local scaler.
 - **distributions** — counts, distributions, correlations, VIF; POI store-EDA
   (`eda.py`) with folium visualization (`plots.py`). Its explore SQL templates live
   under `data_wrangling/sql/explore` (co-located with the `sources.load_sql` loader).
-- **models** — split by question, per `docs/adr/0008-modelling-module-boundaries.md`:
+- **models** — split by question, per `docs/decisions/0008-modelling-module-boundaries.md`.
+  The prediction path fits the `log1p` weighted rate under LOCO (target modes in
+  `dataset.make_target`); the explanatory OLS fit (HC3 coefficients, Moran's I) lives in
+  `inference.py`:
   - `dataset.py` — *what are we modelling?* City eligibility (`target_pool`, the one
     owner), the pooled BG frame, the target (`make_target`) and named predictor sets.
   - `training.py` — *how well does it score a city we have not seen?* Fold protocols
@@ -179,15 +202,21 @@ flowchart TD
     as mean ± SD over repeated random splits, with forward/backward stepwise re-run
     inside each split; PNGs go to `docs/images/03/`.
 - **bias_testing** — verify predictors correlate with crime and not with protected
-  attributes such as race.
-- **logging** — the experiment log: record run configuration, scores and out-of-sample
-  predictions across iterations (ADR 0010).
+  attributes such as race. Owns a **separate protected-attribute table**
+  (`PROTECTED_ATTRIBUTES`, keyed by `geoid`, never a predictor) and reports **conditional
+  association** as a human-review diagnostic (ADR 0004). Distinct from Moran's I.
+- **logging** — the experiment log (`experiments.py`): one summary row plus out-of-sample
+  predictions per selection/tuning run, under `data/interim/experiments/` (ADR 0010).
 
 ### carrier_eval (side-quest)
+Goal: evaluate how well the **existing** model performs against carrier insurance data.
+A dedicated, clearly separated space: side-quests recur and must not leak into the main
+POC.
 - **evals** — load carrier evals parquet, aggregate claims/losses/exposure to BG,
   merge with the shared BG crime target.
-- **scores** — `compute_weighted_scores` (equal-representation relative-risk average)
-  and `extract_national_rates` (`*_pt_u`); compare the existing model against actuals.
+- **scores** — re-exports `compute_weighted_scores` and `extract_national_rates` from
+  `crime_blockgroup_mapping.scores` (ADR 0005), with the carrier `EVALS_PATH` default;
+  compare the existing model against actuals.
 
 ## Feedback loops
 
@@ -208,3 +237,17 @@ Configuration feeds nearly every stage, so it is not a pipeline node:
   `CRIME_CATEGORIES`, BQ/GCS project ids (shared vocabulary).
 - `regression_modelling/constants.py` — `PREDICTOR_COLS`, `TARGET_CATEGORIES`, the
   `FeatureSource` dataclass, and the `FEATURE_SOURCES` registry.
+
+## Design vocabulary
+
+Words used when discussing module structure (from the improve-codebase-architecture
+review behind ADR 0001 and ADR 0008):
+
+- **module** — a folder/file with one goal.
+- **interface** — the small surface a module exposes; the test surface.
+- **depth** — a deep module hides a lot behind a small interface; shallow modules
+  leak internals.
+- **seam** — a clean import boundary between modules.
+- **leverage** — one interface serving many cases (e.g. one `pull_source` serving every `FEATURE_SOURCES` entry).
+- **locality** — related logic lives in one place, so a change touches one module.
+- **deletion test** — if removing a module/function loses no capability, delete it.
