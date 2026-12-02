@@ -1,6 +1,6 @@
 # Agency anchor vs post-model reconciliation
 
-- **Status:** Open · **Last updated:** 2026-12-02 · **Issues:** #13, #18
+- **Status:** Open · **Last updated:** 2026-12-02 · **Issues:** #13, #18, #24
 
 ## Question
 
@@ -73,4 +73,4 @@ record.
   or geocoding loss. Not yet checked city by city.
 - Compare A and B per city on level-sensitive scores, with within-city ranking held
   fixed.
-- Whether ADR 0007 should be marked Revisit, given that A uses the anchor as a predictor.
+- Whether ADR 0007 should be marked Revisit, given that A uses the anchor as a predictor (#24).
