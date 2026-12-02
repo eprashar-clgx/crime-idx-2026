@@ -44,3 +44,11 @@ def test_notebook_scans_markdown_cells_only(tmp_path):
         {"cell_type": "markdown", "source": ["# Title\n", "reports within_R2\n"]},
     ]}))
     assert [(loc, found) for loc, found, _ in _hits(nb)] == [("cell 1:line 2", "within_R2")]
+
+
+def test_repo_glossary_loads_and_dated_docs_are_skipped():
+    assert lint.load_aliases(lint.GLOSSARY.read_text())["within_R2"] == "within_corr2"
+    scanned = {p.relative_to(lint.ROOT).as_posix() for p in lint.target_files([str(lint.ROOT / "docs")])}
+    assert "docs/architecture.md" in scanned
+    assert not any(p == "docs/glossary.md" or p.startswith(("docs/decisions/", "docs/concepts/"))
+                   for p in scanned)
