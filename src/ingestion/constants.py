@@ -1,0 +1,67 @@
+"""Registry of ingested sources: who publishes each, how often, and where it lands."""
+from dataclasses import dataclass
+
+from crime_blockgroup_mapping.constants import GCS_ROOT
+from ingestion.config import raw_gcs_prefix
+
+BQ_LOCATION = "US"  # location of the project's existing datasets
+
+
+@dataclass(frozen=True)
+class IngestSource:
+    name: str
+    publisher: str
+    update_frequency: str        # publisher's cadence; "to confirm" until checked (#29)
+    gcs_prefix: str              # raw files as received
+    tables: tuple[str, ...]      # "dataset.table" ids this source writes
+    issue: int
+    snapshot: str | None = None  # date of the copy loaded (YYYY-MM-DD)
+
+
+# Each source's issue fills in its tables and snapshot when its loader lands.
+INGEST_SOURCES: dict[str, IngestSource] = {
+    "city_crime": IngestSource(
+        name="city_crime",
+        publisher="City open-data portals (20 cities)",
+        update_frequency="to confirm (per portal)",
+        gcs_prefix=raw_gcs_prefix("city_crime"),
+        tables=(),
+        issue=26,
+    ),
+    "transit": IngestSource(
+        name="transit",
+        publisher="Transit agencies, via the Mobility Database (GTFS)",
+        update_frequency="to confirm (per feed)",
+        gcs_prefix=raw_gcs_prefix("transit"),
+        tables=(),
+        issue=27,
+    ),
+    "roadway": IngestSource(
+        name="roadway",
+        publisher="US Census Bureau (TIGER/Line) and FHWA (HPMS)",
+        update_frequency="to confirm (annual releases)",
+        gcs_prefix=raw_gcs_prefix("roadway"),
+        tables=(),
+        issue=28,
+    ),
+    "location_inc": IngestSource(
+        name="location_inc",
+        publisher="Location Inc (derived from ACS, Census and POI data)",
+        update_frequency="to confirm",
+        gcs_prefix=GCS_ROOT,
+        tables=(),
+        issue=21,
+    ),
+    "fbi_ucr": IngestSource(
+        name="fbi_ucr",
+        publisher="FBI Uniform Crime Reporting (UCR)",
+        update_frequency="to confirm (annual)",
+        gcs_prefix=f"{GCS_ROOT}/crime/2025",
+        tables=(),
+        issue=22,
+    ),
+}
+
+
+def table_ids(source: str) -> tuple[str, ...]:
+    return INGEST_SOURCES[source].tables
