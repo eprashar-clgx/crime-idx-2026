@@ -28,7 +28,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0006](0006-log-scale-population-ring-predictor.md) | Log-scale the `pop_est_5mile` predictor | Accepted | 2026-09-10 | — | — |
 | [0007](0007-bg-target-and-cross-city-level-strategy.md) | Block-group target and the cross-city level strategy | Accepted | 2026-09-24 | — | — |
 | [0008](0008-modelling-module-boundaries.md) | Module boundaries for the modelling work | Accepted | 2026-09-23 | — | — |
-| [0009](0009-deployment-artifacts-deferred.md) | Deployment artifacts deferred, with an explicit trigger | Revisit | 2026-09-23 | — | SDAP architecture issue: TBD |
+| [0009](0009-deployment-artifacts-deferred.md) | Deployment artifacts deferred, with an explicit trigger | Revisit | 2026-09-23 | — | #29 |
 | [0010](0010-predictor-selection-protocol.md) | Predictor selection protocol; `selected_v1` promoted (Amendment 1) | Accepted | 2026-09-30 | — | — |
 | [0011](0011-national-gtfs-transit-coverage.md) | National GTFS: cities without a feed get `has_transit = 0` | Accepted | 2026-11-17 | — | #13 |
 | [0012](0012-issue-worktree-pr-workflow.md) | Issue → worktree → PR → squash-merge workflow | Accepted | 2026-11-17 | — | #10 |

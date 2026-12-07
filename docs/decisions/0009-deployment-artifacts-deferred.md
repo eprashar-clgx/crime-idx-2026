@@ -2,7 +2,7 @@
 
 - **Status:** Revisit (since 2026-11-17 — trigger 2 has fired; see below)
 - **Date:** 2026-09-23
-- **Revisit link:** SDAP architecture issue: TBD
+- **Revisit link:** #29 (end-to-end pipeline for the SDAP handoff)
 - **Related:** ADR 0008 (modelling module boundaries), ADR 0003 (LOCO as the
   extrapolation protocol), ADR 0011 (national GTFS), `src/regression_modelling/constants.py`
   (GTFS vs ACS transit variants), `src/regression_modelling/models/experiments.py`
@@ -12,8 +12,7 @@
 > for example to be handed to another team") has fired: the model is being handed to
 > engineering for the SDAP production build (#13). The decision to defer still describes
 > the code — nothing is serialized yet — but it should be replaced by a new record once
-> the SDAP architecture is decided. Link that issue here and in the
-> [decision log](README.md) when it exists. Names in this record (`harness`,
+> the SDAP architecture is decided (#29). Names in this record (`harness`,
 > `scorecard`) are ADR 0008's sketch names for `training` and `metrics`.
 
 ## Context
