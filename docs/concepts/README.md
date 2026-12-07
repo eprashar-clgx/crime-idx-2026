@@ -16,6 +16,7 @@ one. File names describe the question (e.g. `loco-vs-spatial-block-cv.md`).
 | [Missing GTFS feed vs no transit](missing-gtfs-feed-vs-no-transit.md) | Zero-fill; coverage audit planned | ADR 0011 |
 | [Agency anchor vs post-model reconciliation](agency-anchor-vs-post-model-reconciliation.md) | Anchor as a predictor; levelling built, not adopted | ADR 0007 |
 | [National within-city ranking unit](national-within-city-ranking-unit.md) | Open; blocks #9 | — |
+| [Organising `src/` by pipeline stage](pipeline-stage-package-layout.md) | Open; task layout plus the ingestion layer for now | ADR 0014 (ingestion only) |
 
 ## Template
 
