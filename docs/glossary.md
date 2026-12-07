@@ -13,6 +13,16 @@ code, docs, decks and discussion.
 
 ## Data sources
 
+- **ingestion** — copying a source's files as published into our storage (GCS) and then
+  into BigQuery tables, so everything downstream reads from one place. Ingestion does not
+  build features.
+  *In code:* `src/ingestion/<source>/`; sources listed in `INGEST_SOURCES`
+  (`ingestion/constants.py`); loads via `ingestion.bigquery`.
+- **snapshot** — the dated copy of a source that we loaded. A refresh loads a newer
+  snapshot; results are reproducible only against the snapshot they used.
+  *In code:* `IngestSource.snapshot`; city crime table names end in the load date
+  (`<city>_<since>_<loaddate>`).
+
 ### City crime incidents
 
 - **incident data** — individual crime reports published by a city's police department

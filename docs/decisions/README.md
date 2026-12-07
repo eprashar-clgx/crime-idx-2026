@@ -33,6 +33,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0011](0011-national-gtfs-transit-coverage.md) | National GTFS: cities without a feed get `has_transit = 0` | Accepted | 2026-11-17 | — | #13 |
 | [0012](0012-issue-worktree-pr-workflow.md) | Issue → worktree → PR → squash-merge workflow | Accepted | 2026-11-17 | — | #10 |
 | [0013](0013-decision-log-glossary-concepts.md) | Decision log, glossary and concept docs; descriptive doc names | Accepted | 2026-12-02 | — | #18 |
+| [0014](0014-ingestion-package-for-source-loaders.md) | One `ingestion` package for source → GCS → BigQuery loaders (amends 0001) | Accepted | 2026-12-07 | — | #30 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
 separate record.

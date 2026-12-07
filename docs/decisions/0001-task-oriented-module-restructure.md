@@ -1,6 +1,6 @@
 # ADR 0001 — Task-oriented module restructure
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [ADR 0014](0014-ingestion-package-for-source-loaders.md): adds an `ingestion` layer)
 - **Date:** 2026-08-12
 - **Context skill:** improve-codebase-architecture (grill-with-docs)
 

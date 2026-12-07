@@ -18,7 +18,7 @@ rationale behind this structure).
 
 ```
 src/
-  crime_blockgroup_mapping/        # SHARED foundation (imported by both tasks)
+  crime_blockgroup_mapping/        # SHARED foundation (imported by ingestion and both tasks)
     config.py        # paths only
     constants.py     # CityConfig + CITIES, crime-code maps, CRIME_CATEGORIES, BQ/GCS ids
     boundaries.py    # city boundary + state block groups + within-city labelling
@@ -26,9 +26,13 @@ src/
     rates.py         # population source, LODES jobs, per-1,000 rate normalization
     scores.py        # weighted-score / relative-risk math (ADR 0005)
     plots.py         # general reusable map/plot helpers
+  ingestion/                       # LAYER: source -> GCS -> BigQuery loaders (ADR 0014)
+    config.py · constants.py       # GCS paths; INGEST_SOURCES registry (publisher, cadence, tables)
+    bigquery.py                    # shared client + rerunnable loads (WGS84 GEOGRAPHY)
+    <source>/                      # one per source: load.py (python -m ingestion.<source>), download.py
   regression_modelling/            # TASK: POC crime-risk model rebuild
     config.py · constants.py       # PREDICTOR_COLS, TARGET_CATEGORIES, FEATURE_SOURCES
-    data_wrangling/                # BQ/GCS ingestion, feature assembly, feature-⋈-target join
+    data_wrangling/                # BQ/GCS reads, feature assembly, feature-⋈-target join
       sources.py · features.py · dataset.py · sql/{build,pull,explore}/
     feature_engineering/           # transforms.py: predictor functional forms ({col}_log, transit hurdle)
     distributions/                 # counts, distributions, corr, VIF; POI store-EDA; predictor screening (screening.py)
@@ -49,6 +53,9 @@ data/                # raw -> interim -> processed; catalogued in data/README.md
   names (`core`, `prediction`, `utils`) — name a module for what it does.
 - **One shared foundation.** `crime_blockgroup_mapping` is the only module both tasks
   import from — a single clean seam, no task-to-task dependency.
+- **One ingestion layer** (ADR 0014). `ingestion` loads each source into BigQuery. It
+  imports only the foundation; tasks may import it (table ids, load helpers); the
+  foundation never imports it.
 - **`config.py` = paths only; `constants.py` per module.** Constants, dataclasses,
   and registries never live in a global dumping ground (a single global constants file
   becomes the next `core`).
@@ -237,6 +244,8 @@ Configuration feeds nearly every stage, so it is not a pipeline node:
   `CRIME_CATEGORIES`, BQ/GCS project ids (shared vocabulary).
 - `regression_modelling/constants.py` — `PREDICTOR_COLS`, `TARGET_CATEGORIES`, the
   `FeatureSource` dataclass, and the `FEATURE_SOURCES` registry.
+- `ingestion/constants.py` — the `IngestSource` dataclass and the `INGEST_SOURCES`
+  registry (publisher, update frequency, GCS prefix, BigQuery tables, snapshot).
 
 ## Design vocabulary
 
