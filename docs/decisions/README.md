@@ -1,0 +1,85 @@
+# Decision log
+
+Every decision this repo makes is recorded here: one numbered file per decision, plus
+one row in the log below. A decision made during an issue gets its own record on that
+issue's branch. Records are dated and keep the names that were current when they were
+written, so the glossary linter skips this folder.
+
+Longer explorations that lead up to a decision live in [`docs/concepts/`](../concepts/).
+
+## Status values
+
+- **Proposed** — written down, not yet agreed.
+- **Accepted** — in force. If later records replace part of it, the replaced parts are
+  named in its header and in **Superseded by** below.
+- **Superseded** — fully replaced; follow **Superseded by**.
+- **Revisit** — its own trigger has fired or its premise has changed; it still stands
+  until a new record replaces it.
+
+## Log
+
+| # | Decision | Status | Date | Superseded by | Issue |
+|---|---|---|---|---|---|
+| [0001](0001-task-oriented-module-restructure.md) | Task-oriented module restructure | Accepted | 2026-08-12 | 0003 (parts: no train/test split, `log(count+1)` target) | — |
+| [0002](0002-gtfs-transit-ingestion.md) | GTFS transit predictors: ingestion architecture | Accepted | 2026-08-20 | — | — |
+| [0003](0003-regression-reframe-pooled-grouped-cv.md) | Regression reframe: pooled grouped CV, archived per-city baseline | Accepted | 2026-08-27 | 0007, 0010 (parts: `crime_rate` target, OLS framing) | — |
+| [0004](0004-bias-testing-architecture.md) | Bias testing: separate protected-attribute table, conditional association | Accepted | 2026-08-27 | — | — |
+| [0005](0005-promote-weighted-score-to-foundation.md) | Promote weighted-score math into the shared foundation | Accepted | 2026-08-27 | — | — |
+| [0006](0006-log-scale-population-ring-predictor.md) | Log-scale the `pop_est_5mile` predictor | Accepted | 2026-09-10 | — | — |
+| [0007](0007-bg-target-and-cross-city-level-strategy.md) | Block-group target and the cross-city level strategy | Accepted | 2026-09-24 | — | — |
+| [0008](0008-modelling-module-boundaries.md) | Module boundaries for the modelling work | Accepted | 2026-09-23 | — | — |
+| [0009](0009-deployment-artifacts-deferred.md) | Deployment artifacts deferred, with an explicit trigger | Revisit | 2026-09-23 | — | #29 |
+| [0010](0010-predictor-selection-protocol.md) | Predictor selection protocol; `selected_v1` promoted (Amendment 1) | Accepted | 2026-09-30 | — | — |
+| [0011](0011-national-gtfs-transit-coverage.md) | National GTFS: cities without a feed get `has_transit = 0` | Accepted | 2026-11-17 | — | #13 |
+| [0012](0012-issue-worktree-pr-workflow.md) | Issue → worktree → PR → squash-merge workflow | Accepted | 2026-11-17 | — | #10 |
+| [0013](0013-decision-log-glossary-concepts.md) | Decision log, glossary and concept docs; descriptive doc names | Accepted | 2026-12-02 | — | #18 |
+
+The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
+separate record.
+
+## Templates
+
+Use the **full** form for decisions that change a module, a metric, a target, the
+evaluation protocol, a data source or a compliance rule. Use the **lightweight** form for
+small decisions: a naming choice, a workflow rule, a default.
+
+File name: `NNNN-short-descriptive-title.md`, numbered after the last row above. Add the
+row to the log in the same commit.
+
+### Full
+
+```markdown
+# ADR NNNN — Title
+
+- **Status:** Proposed | Accepted | Superseded | Revisit
+- **Date:** YYYY-MM-DD
+- **Issue:** #N
+- **Related:** other records, concept docs, files
+
+## Context
+
+What forced the decision, and the facts that shaped it.
+
+## Decision
+
+What we will do. Name columns, functions and files exactly.
+
+## Consequences
+
+What changes, what it costs, and what would make us revisit it.
+```
+
+### Lightweight
+
+```markdown
+# ADR NNNN — Title
+
+- **Status:** Accepted · **Date:** YYYY-MM-DD · **Issue:** #N
+
+**Decision:** one or two sentences.
+
+**Why:** one or two sentences.
+```
+
+When a record is replaced, don't delete it: set its status, name what replaced it in the
+header, and update **Superseded by** in the log.

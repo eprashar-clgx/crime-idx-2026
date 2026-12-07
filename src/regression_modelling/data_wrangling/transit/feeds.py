@@ -4,7 +4,7 @@ Per-stop features drive H2 (overnight/24-7 service) and the transit-supply conte
 variables. `gtfs-kit` is imported lazily so this module imports without the dependency
 installed.
 
-GTFS gotchas handled here (see docs/transit_eda_plan.md §2):
+GTFS gotchas handled here (see docs/features/transit_eda_plan.md §2):
   1. `stop_times` departure/arrival times can exceed 24:00:00 (e.g. 25:30:00 = 1:30am
      next service day) — parsed as seconds-since-service-midnight, never dropped. This
      is exactly how overnight service is detected (a stop whose service span starts

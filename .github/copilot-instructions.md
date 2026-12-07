@@ -6,10 +6,14 @@ weighted crime rates per BG from national predictors, is evaluated **leave-one-c
 `wtotal`), and is benchmarked against the incumbent agency-scale model.
 
 Read before non-trivial work:
-- `docs/CONTEXT.md`: glossary and metric vocabulary. **Names there are load-bearing.**
-- `docs/architecture.md`: module map, data flow, and what each `models/` file owns.
-- `docs/adr/`: decisions (0003 CV protocol, 0004 bias testing, 0007 target and level
-  strategy, 0008 module boundaries, 0010 predictor selection).
+- `docs/glossary.md`: domain glossary and metric vocabulary, each term with its code name.
+  **Names there are load-bearing.**
+- `docs/architecture.md`: module map, data flow, what each `models/` file owns, and design vocabulary.
+- `docs/decisions/`: numbered decision records; `README.md` there is the log with status and
+  superseded-by (key: 0003 CV protocol, 0004 bias testing, 0007 target and level strategy,
+  0008 module boundaries, 0010 predictor selection, 0011 national GTFS).
+- `docs/concepts/`: long design questions with the options weighed (e.g. LOCO vs spatial
+  block CV, agency anchor vs post-model reconciliation).
 - `docs/features/*.md`: feature definitions, hypotheses, backlog.
 
 ## Work tracking and workflow
@@ -86,4 +90,8 @@ Read before non-trivial work:
 - Commit on the issue branch in small steps, ending messages with `Refs #N` and the
   `Co-authored-by: Copilot` trailer. Open the PR with `Closes #N`; merge only when the user approves.
 - Tests: a few focused cases in `tests/` for new behaviour. Run the full suite before opening a PR.
-- Update `docs/architecture.md`, `docs/CONTEXT.md` or an ADR when a module, concept or decision changes.
+- A decision made during an issue gets its own numbered record in `docs/decisions/` and a log
+  row; new terms go in `docs/glossary.md`; long design discussions go in `docs/concepts/`.
+  Update `docs/architecture.md` when a module changes.
+- Name doc files after their content (e.g. `loco-vs-spatial-block-cv.md`), never generic
+  names such as `CONTEXT`, `notes` or `misc`.

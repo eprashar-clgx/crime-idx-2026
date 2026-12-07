@@ -1,9 +1,28 @@
 # ADR 0003 — Regression reframe: pooled grouped-CV, archived per-city baseline, rate target
 
-- **Status:** Accepted (amended 2026-09-10 — see Update below)
+- **Status:** Accepted, partly superseded (amended 2026-09-10 — see Update below)
 - **Date:** 2026-08-27
+- **Superseded in part by:** [ADR 0007](0007-bg-target-and-cross-city-level-strategy.md)
+  and [ADR 0010](0010-predictor-selection-protocol.md) — see the note below.
 - **Related:** ADR 0001 (supersedes its "no train/test split by design" clause and the
   `log(count+1)`-primary target), ADR 0005 (weighted-score promotion), `docs/eda_plan.md`
+
+> **Which parts still stand.** The protocol stands: pooled fit, leave-one-city-out
+> (LOCO) as the honest number, random k-fold rejected, the archived per-city baseline,
+> the filtered geoid set and the VIF stance. Two parts are replaced:
+>
+> - **Target.** `crime_rate` is no longer the headline. The modelled quantity is the
+>   `log1p` weighted rate per 1,000 residents (the Update below), and
+>   [ADR 0007](0007-bg-target-and-cross-city-level-strategy.md) settles how within-city
+>   ranking and between-city level are handled.
+> - **OLS framing.** The prediction path no longer centres on OLS: LightGBM drives
+>   selection and is the reported model
+>   ([ADR 0010](0010-predictor-selection-protocol.md), Amendment 1). OLS survives as the
+>   explanatory path in `models/inference.py`.
+>
+> Code names in this record (`cv.fit_fold`, `cv.run_holdout`, `cv.run_loco`) predate
+> [ADR 0008](0008-modelling-module-boundaries.md); they are now `training.run_cv`,
+> `training.run_holdout` and `training.run_loco`.
 
 ## Context
 

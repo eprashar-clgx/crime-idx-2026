@@ -8,7 +8,10 @@ Closes #
 -
 - [ ] `poetry run pytest -q` passes
 - [ ] Notebooks whose code or upstream logic changed were re-executed; figures saved under `docs/images/<nb>/`
-- [ ] `docs/architecture.md`, `docs/CONTEXT.md` or an ADR updated if a module, concept or decision changed
+- [ ] Decision recorded in `docs/decisions/` (new numbered record + log row), or n/a
+- [ ] New terms added to `docs/glossary.md`, or n/a
+- [ ] Concept doc in `docs/concepts/` added or updated, or n/a
+- [ ] `docs/architecture.md` updated if a module or its boundaries changed, or n/a
 - [ ] Changed files pass `lint_glossary.py`
 - [ ] No jobs/employment predictors, protected attributes or ODbL data introduced
 

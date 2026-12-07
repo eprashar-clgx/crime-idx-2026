@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-20
-- **Related:** `docs/transit_eda_plan.md`, `docs/hypothesis.md`, ADR 0001
+- **Related:** `docs/features/transit_eda_plan.md`, `docs/features/hypothesis.md`, ADR 0001
 
 ## Context
 

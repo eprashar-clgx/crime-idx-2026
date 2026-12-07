@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flag 'Avoid' aliases from the glossary table in docs/CONTEXT.md.
+"""Flag 'Avoid' aliases from the glossary table in docs/glossary.md.
 
 Usage: python3 .github/skills/domain-glossary/lint_glossary.py [PATH ...]
 With no paths, scans git-tracked .md/.sql/.yml files and the markdown cells of tracked
@@ -12,10 +12,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
-GLOSSARY = ROOT / "docs" / "CONTEXT.md"
+GLOSSARY = ROOT / "docs" / "glossary.md"
 SUFFIXES = {".md", ".sql", ".yml", ".yaml", ".ipynb"}
-# ADRs are dated records and may quote retired names; the glossary and this skill define them.
-EXCLUDE = {GLOSSARY, ROOT / "docs" / "adr", ROOT / ".github" / "skills" / "domain-glossary"}
+# Decision records are dated and concept docs weigh old options, so both may quote retired
+# names; the glossary and this skill define them.
+EXCLUDE = {GLOSSARY, ROOT / "docs" / "decisions", ROOT / "docs" / "concepts",
+           ROOT / ".github" / "skills" / "domain-glossary"}
 
 
 def cells(line):
