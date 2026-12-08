@@ -24,11 +24,33 @@ from regression_modelling.constants import (
 from regression_modelling.data_wrangling.features import assemble_features
 from regression_modelling.data_wrangling.lagged_agency import build_lagged_agency_anchor
 from regression_modelling.feature_engineering.transforms import apply_transforms
+from ingestion.bigquery import client
+from ingestion.city_crime import raw_table_id
+
+
+def pull_raw_incidents(city: str, refresh: bool = False) -> pd.DataFrame:
+    """The city's raw incident table in BigQuery (issue #26), as published, in file order.
+
+    Drops the loader's WGS84 ``geom``: ``load_crime_data`` rebuilds points from the
+    published columns. Caches to data/interim/crime_incidents/{city}.parquet.
+    """
+    path = INTERIM_DIR / "crime_incidents" / f"{city}.parquet"
+    if path.exists() and not refresh:
+        return pd.read_parquet(path)
+    tid = raw_table_id(city)
+    fields = [f for f in client().get_table(tid).schema if f.name != "geom"]
+    df = (client().list_rows(tid, selected_fields=fields).to_dataframe()
+          .sort_values("source_row").reset_index(drop=True))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path)
+    return df
 
 
 def build_bg_crime(city: str, refresh: bool = False) -> pd.DataFrame:
     """Run the shared crime_blockgroup_mapping pipeline → BG-level crime target
-    (counts, rates, population). Caches to data/interim/bg_crime/{city}.parquet."""
+    (counts, rates, population). Incidents come from the city's raw BigQuery table, cleaned
+    in Python until the cleaning moves to SQL (#33). Caches to
+    data/interim/bg_crime/{city}.parquet; ``refresh`` also re-pulls the incidents."""
     path = INTERIM_DIR / "bg_crime" / f"{city}.parquet"
     if path.exists() and not refresh:
         return pd.read_parquet(path)
@@ -38,7 +60,8 @@ def build_bg_crime(city: str, refresh: bool = False) -> pd.DataFrame:
     bg_gdf   = load_state_block_groups(cfg)
     bg_gdf   = label_bgs_within_city(bg_gdf, city_gdf)
 
-    crime_gdf = load_crime_data(cfg)
+    raw       = pull_raw_incidents(city, refresh=refresh).drop(columns="source_row")
+    crime_gdf = load_crime_data(cfg, raw=raw)
     crime_bg  = sjoin_crimes_to_bgs(crime_gdf, bg_gdf)
     crime_bg  = map_crime_categories(crime_bg, cfg)
     bg_cat    = aggregate_by_bg_category(crime_bg)
