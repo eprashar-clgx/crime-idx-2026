@@ -8,8 +8,60 @@ from crime_blockgroup_mapping.constants import CityConfig
 
 _USE_CONFIG = object()
 
+# Normalize variations like 'maplatitude' → 'map_latitude' (applied after lower-casing).
+_COLUMN_RENAMES = {
+    'maplatitude': 'map_latitude',
+    'maplongitude': 'map_longitude',
+    'nibrsclass': 'nibrs_class',
+    'nibrsdescription': 'nibrs_description',
+    'rmsoccurrencedate': 'occurrence_date',
+    'rmsoccurrencehour': 'occurrence_hour',
+    'offensecount': 'offense_count',
+    'streetno': 'street_number',
+    'streetname': 'street_name',
+    'streettype': 'street_type',
+    'zipcode': 'zip_code',
+}
 
-def load_crime_data(cfg: CityConfig, csv_path: str = None, year_filter=_USE_CONFIG) -> gpd.GeoDataFrame:
+
+def read_crime_file(cfg: CityConfig, path=None, dtype=None, on_bad_lines='skip') -> pd.DataFrame:
+    """Parse a city's crime file as published (original headers, no cleaning).
+
+    ``path`` defaults to ``DATA_DIR / cfg.crime_csv`` and may be any fsspec path
+    (e.g. ``gs://...``). XLSX sources read ``cfg.sheet_name`` as text. CSVs use the
+    python engine and skip malformed lines; pass a callable as ``on_bad_lines`` to count them.
+    """
+    path = path or DATA_DIR / cfg.crime_csv
+    if str(path).lower().endswith(('.xlsx', '.xls')):
+        return pd.read_excel(path, dtype=str, sheet_name=cfg.sheet_name)
+    return pd.read_csv(path, on_bad_lines=on_bad_lines, engine='python', dtype=dtype)
+
+
+def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Rename columns to the snake_case names ``CityConfig`` refers to."""
+    df = df.copy()
+    df.columns = df.columns.str.lower().str.replace(' ', '_')
+    return df.rename(columns=_COLUMN_RENAMES)
+
+
+def crime_points(df: pd.DataFrame, cfg: CityConfig) -> gpd.GeoSeries:
+    """One point per row in ``cfg.crs``, from ``cfg.wkt_col`` or ``cfg.lon_col``/``cfg.lat_col``.
+
+    ``df`` has normalized column names. Rows without usable coordinates get a null point.
+    """
+    if cfg.wkt_col:
+        if cfg.wkt_col not in df.columns:
+            raise KeyError(f"{cfg.name}: wkt_col '{cfg.wkt_col}' not found in {list(df.columns)}")
+        raw = df[cfg.wkt_col].astype('string').str.strip()
+        return gpd.GeoSeries.from_wkt(raw.where(raw.ne(''), None), crs=cfg.crs)
+    lat = pd.to_numeric(df[cfg.lat_col], errors='coerce')
+    lon = pd.to_numeric(df[cfg.lon_col], errors='coerce')
+    geom = gpd.GeoSeries(gpd.points_from_xy(lon, lat), index=df.index, crs=cfg.crs)
+    return geom.where(lat.notna() & lon.notna())
+
+
+def load_crime_data(cfg: CityConfig, csv_path: str = None, year_filter=_USE_CONFIG,
+                    raw: pd.DataFrame = None) -> gpd.GeoDataFrame:
     """Load crime CSV/XLSX, apply the year filter, drop missing coords, return a GeoDataFrame.
 
     Geometry is built from ``cfg.wkt_col`` (a single ``POINT (lon lat)`` column) when set,
@@ -20,27 +72,12 @@ def load_crime_data(cfg: CityConfig, csv_path: str = None, year_filter=_USE_CONF
     ``cfg.drop_points`` discards geocoder sentinel coordinates.
     ``year_filter`` defaults to ``cfg.year_filter`` (a ``(start, end)`` pair kept as
     ``start <= date < end``); pass ``None`` to disable or a ``(start, end)`` pair to override.
+    ``raw`` cleans an already-parsed table (original headers, file row order) instead of
+    reading the file, e.g. the raw BigQuery table.
     """
-    path = DATA_DIR / (csv_path or cfg.crime_csv)
-    if path.suffix.lower() in ('.xlsx', '.xls'):
-        df = pd.read_excel(path, dtype=str, sheet_name=cfg.sheet_name)
-    else:
-        df = pd.read_csv(path, on_bad_lines='skip', engine='python')
-    df.columns = df.columns.str.lower().str.replace(' ', '_')
-    # Normalize variations like 'maplatitude' → 'map_latitude'
-    df = df.rename(columns={
-        'maplatitude': 'map_latitude',
-        'maplongitude': 'map_longitude',
-        'nibrsclass': 'nibrs_class',
-        'nibrsdescription': 'nibrs_description',
-        'rmsoccurrencedate': 'occurrence_date',
-        'rmsoccurrencehour': 'occurrence_hour',
-        'offensecount': 'offense_count',
-        'streetno': 'street_number',
-        'streetname': 'street_name',
-        'streettype': 'street_type',
-        'zipcode': 'zip_code'
-        })
+    if raw is None:
+        raw = read_crime_file(cfg, DATA_DIR / csv_path if csv_path else None)
+    df = normalize_columns(raw)
     n_raw = len(df)
 
     # Restrict to the target year window on the city's date column.
@@ -71,17 +108,10 @@ def load_crime_data(cfg: CityConfig, csv_path: str = None, year_filter=_USE_CONF
 
     # Build geometry from either a single WKT column or separate lon/lat columns.
     # Nulls are kept for now so dedup can prefer coord-bearing rows.
-    if cfg.wkt_col:
-        if cfg.wkt_col not in df.columns:
-            raise KeyError(f"{cfg.name}: wkt_col '{cfg.wkt_col}' not found in {list(df.columns)}")
-        raw = df[cfg.wkt_col].astype('string').str.strip()
-        geom = gpd.GeoSeries.from_wkt(raw.where(raw.ne(''), None), crs=cfg.crs)
-    else:
+    geom = crime_points(df, cfg)
+    if not cfg.wkt_col:
         for col in (cfg.lat_col, cfg.lon_col):
             df[col] = pd.to_numeric(df[col], errors='coerce')
-        pts = gpd.points_from_xy(df[cfg.lon_col], df[cfg.lat_col])
-        geom = gpd.GeoSeries(pts, index=df.index, crs=cfg.crs)
-        geom = geom.where(df[cfg.lat_col].notna() & df[cfg.lon_col].notna())
     gdf = gpd.GeoDataFrame(df, geometry=geom.values, crs=cfg.crs)
 
     # Some geocoders place un-locatable addresses on a single sentinel point (e.g.

@@ -94,6 +94,23 @@ def test_dedup_prefers_the_row_carrying_coordinates(tmp_path):
     assert out.iloc[0].lat == pytest.approx(43.0)
 
 
+# --- raw= (all-STRING table read back from BigQuery) ---
+
+def test_raw_string_table_cleans_like_the_file(tmp_path):
+    rows = [["A1", "13A;220", "2025-03-01", "43.0123456789", "-87.9"],
+            ["A1", "13A", "2025-03-02", None, None],
+            ["B2", "23F", "2024-12-31", "43.1", "-87.8"],
+            ["C3", "220", "2025-06-01", "REDACTED", "REDACTED"]]
+    cols = ["Case No", "code", "Occurred", "lat", "lon"]
+    csv = _write(tmp_path, rows, cols)
+    cfg = _cfg(date_col="occurred", year_filter=("2025-01-01", "2026-01-01"),
+               explode_delim=";", dedup_keys=("case_no", "code"))
+    from_file = load_crime_data(cfg, csv_path=csv)
+    from_raw = load_crime_data(cfg, raw=pd.read_csv(csv, dtype=str))
+    assert from_raw.geometry.geom_equals_exact(from_file.geometry, tolerance=0).all()
+    assert from_raw.code.tolist() == from_file.code.tolist() == ["13A", "220"]
+
+
 # --- refine_col / refine_map (Oakland) ---
 
 def test_refine_map_keeps_matching_rows_and_unmaps_the_rest():
