@@ -90,9 +90,9 @@ def run_bq_build_imagery() -> None:
     """
     _bq_client().query(load_sql("imagery", "build")).result()
 
-def run_bq_pull(name: str) -> pd.DataFrame:
-    """Pull a materialized feature table into a DataFrame."""
-    return _bq_client().query(load_sql(name, "pull")).to_dataframe()
+def run_bq_pull(name: str, **overrides) -> pd.DataFrame:
+    """Pull a materialized feature table into a DataFrame (`overrides` fill the template)."""
+    return _bq_client().query(load_sql(name, "pull", **overrides)).to_dataframe()
 
 # --- generic source dispatch (registry-driven) ---
 def pull_source(src, refresh: bool = False) -> pd.DataFrame:

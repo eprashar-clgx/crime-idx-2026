@@ -29,7 +29,8 @@ src/
   ingestion/                       # LAYER: source -> GCS -> BigQuery loaders (ADR 0014)
     config.py · constants.py       # GCS paths; INGEST_SOURCES registry (publisher, cadence, tables)
     bigquery.py                    # shared client + rerunnable loads (WGS84 GEOGRAPHY)
-    <source>/                      # one per source: load.py (python -m ingestion.<source>), download.py
+    <source>/                      # one per source: load.py (python -m ingestion.<source>), download.py,
+                                   #   sql/ (tables derived from the raw tables, e.g. roadway analysis tables)
   regression_modelling/            # TASK: POC crime-risk model rebuild
     config.py · constants.py       # PREDICTOR_COLS, TARGET_CATEGORIES, FEATURE_SOURCES
     data_wrangling/                # BQ/GCS reads, feature assembly, feature-⋈-target join

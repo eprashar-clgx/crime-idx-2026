@@ -34,6 +34,8 @@ Parquet) -> **processed** (experiment-specific model tables).
 | Las Vegas crime | `raw/city_crime/las_vegas/lvmpd_nibrs_crimes_*.csv` | [LVMPD (ArcGIS item `c1ec788896ae46e0b896b72cb98e7ae8`, "LVMPD Reported NIBRS Crimes"; unlisted but public)](https://www.arcgis.com/home/item.html?id=c1ec788896ae46e0b896b72cb98e7ae8) | `crime_blockgroup_mapping.crime` | Incident points -> BG crime target (NIBRS `NIBRSOffenseCode`/`Offense` mapping). `Latitude`/`Longitude` WGS84, ~99.97% populated. **PROPERTY-ONLY** (`property_only=True`): rape is **not a standalone category** — NIBRS code `11` bundles rape/sodomy/fondling/object-assault into one undocumented "Sex Offense" bucket, so it can't be isolated as a clean rape target; other 6 types are clean. `ReportedOn` is a report date, not occurrence date. Full rolling feed; filtered to 2025 via `year_filter`. |
 | Seattle crime | `raw/city_crime/seattle/spd_crime_2025_*.csv` | [data.seattle.gov / SPD (Socrata `tazs-3rd5`, "SPD Crime Data: 2008-Present")](https://data.seattle.gov/Public-Safety/SPD-Crime-Data-2008-Present/tazs-3rd5) | `crime_blockgroup_mapping.crime` | Incident points -> BG crime target (NIBRS `nibrs_offense_code`/`offense_sub_category` mapping). `latitude`/`longitude` literal `"REDACTED"` string when suppressed. **PROPERTY-ONLY, degraded** (`property_only=True`): rape ~98% redacted, but unlike other property-only cities here, **murder is also ~97% redacted and aggravated assault ~30% / robbery ~12%** — non-rape violent coverage is materially weaker than the rest of the property-only tier; property crime itself is ~99% clean. Pulled 2025-only via SoQL `$where` on `offense_date`. |
 | GTFS transit feeds | `raw/transit/{city}/*.zip` | Agency GTFS Static (CTA, MARTA, SFMTA+BART, PAAC, METRO, JTA, KCATA, SacRT) via [Mobility Database](https://mobilitydatabase.org/) | `regression_modelling.data_wrangling.transit` | GTFS Static schedule zips (`stops.txt`, `stop_times.txt`, `trips.txt`, `routes.txt`, `calendar*.txt`) -> per-stop transit features -> BG predictors. Feed resolved by stable file stem `{feed_id}-*.zip` (`mdb-*` / `tld-*`). Representative service date auto-selected as the peak-service weekday nearest `2025-06-04` (feeds cover different windows; SacRT is a stale Jan–Apr 2025 snapshot). SF = Muni + BART (2 zips, union+dedup). See `docs/transit_eda_plan.md` + ADR 0002. |
+| TIGER/Line roads and edges (2024) | `raw/roadway/tiger/tl_2024_{state}{county}_{roads,edges}.zip` | [US Census Bureau TIGER/Line](https://www2.census.gov/geo/tiger/TIGER2024/) (public domain) | `ingestion.roadway` (to BigQuery `roadway`) | County ROADS (37 counties) and EDGES (65: city counties plus neighbours within 500 m, for node degree at county lines). NAD83. Download code: `ingestion.roadway.download`. See `docs/features/roadway_plan.md`. |
+| HPMS road sections (2024) | `raw/roadway/hpms/{ST}_{county}_2024.parquet` | [FHWA HPMS](https://geo.dot.gov/server/rest/services/Hosted/) `HPMS_FULL_{ST}_2024` FeatureServer (US federal publication) | `ingestion.roadway` (to BigQuery `roadway`) | Per-county pulls (37) of f_system 1-4 mainline sections plus ramps, with AADT and lanes. WGS84. Pinned snapshot of a live service. |
 | NIBRS offense codes | `raw/dictionaries/NIBRS_Offense_Codes.pdf` | FBI NIBRS | reference | Crime-code -> category mapping reference |
 | LODES WAC jobs | `raw/lodes/location_inc_spatial_lodes_wac_2022_block_jobs.csv` | LEHD LODES | `crime_blockgroup_mapping.rates` | Block jobs (`c000`) for daytime-adjusted rates |
 | NeighborhoodScout BG model | `raw/neighborhood_scout/location_inc_ns4_2025q4_block_group_data.sav` | location_inc | `crime_blockgroup_mapping.rates` | `population` + existing model `*_pt_ct` scores |
@@ -80,6 +82,20 @@ coordinates (lat/long or x/y) for **any** crime type, only masked block-address 
 need an address-geocoding step before they fit this pipeline, which is a bigger lift than the
 `property_only` flag used above._
 
+## BigQuery (`clgx-gis-app-dev-06e3`) — loaded sources
+
+Raw files are copied to GCS (`gs://geospatial-projects/location_inc/crime/2025/data/raw/`)
+and loaded by `ingestion.<source>` (`python -m ingestion.<source>`), one dataset per source.
+Table ids are registered in `ingestion.constants.INGEST_SOURCES`.
+
+| Table | Loaded by | Read by | Contents |
+|---|---|---|---|
+| `roadway.tiger_roads_2024` | `ingestion.roadway` | — (raw) | Every TIGER ROADS attribute, 37 county files, plus `state_fips`, `county_fips`, `geometry` (NAD83 values, unchanged). One row per road per county file. |
+| `roadway.tiger_edges_2024` | `ingestion.roadway` | — (raw) | Every TIGER EDGES attribute, 65 county files, same extra columns. An edge on a county line is in both counties' files. |
+| `roadway.tiger_roads_2024_analysis` | `ingestion.roadway` (SQL from the raw table) | `roadway.tiger.load_county_roads` | MTFCC S1100/S1200/S1630 only: `linearid`, `mtfcc`, `fullname`, `geometry`. |
+| `roadway.tiger_edges_2024_analysis` | `ingestion.roadway` (SQL from the raw table) | `roadway.tiger.load_county_junctions`, `load_county_edge_ends` | Road/path edges (MTFCC S1xxx): `tlid`, `mtfcc`, `tnidf`, `tnidt`, `geometry`. |
+| `roadway.hpms_2024` | `ingestion.roadway` | `roadway.hpms.load_county_hpms` | The 37 HPMS county pulls, plus `state_fips`, `state_usps`, `county_fips`, `geometry`. HPMS ramps pulled by bbox appear under several counties. |
+
 ## Interim (`data/interim`) — shared derived caches
 
 | Dataset | Path | Produced by | Consumed by | Purpose |
@@ -87,6 +103,8 @@ need an address-geocoding step before they fit this pipeline, which is a bigger 
 | Per-source pulls | `interim/sources/{name}.parquet` | `regression_modelling.data_wrangling.sources.pull_source` | `features.assemble_features` | Cached BQ/GCS predictor sources (vacancy, liens, foreclosures, transactions, seven_eleven, gas_stations, liquor_stores, demographic) |
 | Transit BG features | `interim/sources/transit.parquet` | `regression_modelling.data_wrangling.transit.build_all_transit` | `features.assemble_features` (`transit` FeatureSource, `backend="file"`) | GTFS-derived BG transit predictors for all registered transit cities (5 POC + Jacksonville/Kansas City/Sacramento; stop density, service intensity, overnight, risky co-location, H3). Built out-of-band; see ADR 0002. |
 | Transit per-stop cache | `interim/transit/stops/{city}.parquet` | `regression_modelling.data_wrangling.transit.feeds.load_city_stops` | `transit.build.build_transit` | Per-stop feature intermediate (span, overnight, trips/day, route types) before BG aggregation |
+| Roadway BG features | `interim/sources/roadway.parquet` | `regression_modelling.data_wrangling.roadway.build_all_roadway` | `features.assemble_features` (`roadway` FeatureSource, `backend="file"`) | TIGER/HPMS BG roadway predictors for the 20 model cities. Built out-of-band from BigQuery `roadway`; see `docs/features/roadway_plan.md`. |
+| Roadway county caches | `interim/roadway/{tiger,tiger_junctions,tiger_edge_ends,hpms}/*.parquet` | `roadway.tiger` / `roadway.hpms` readers | `roadway.build.build_roadway` | Per-county pulls of the BigQuery `roadway` tables (`refresh=False` reuses them). Kept as an offline backup and for comparison; feature logic is moving to SQL. |
 | BG predictor matrix | `interim/features/bg_predictors.parquet` | `features.assemble_features` | `data_wrangling.dataset.build_model_table` | National BG feature spine ⋈ all registry sources |
 | BG crime target | `interim/bg_crime/{city}.parquet` | `data_wrangling.dataset.build_bg_crime` | `regression_modelling`, `carrier_eval` | BG-level counts + rates + population per city |
 
