@@ -54,9 +54,17 @@ Read before non-trivial work:
   - No task→task imports. No `core` / `utils` / `prediction` modules.
 - **Source → GCS → BigQuery loaders live in `src/ingestion/<source>/`** (ADR 0014), using
   `ingestion.bigquery` and registered in `INGEST_SOURCES`. `ingestion` imports only the
-  foundation; tasks may import it; the foundation never does. Feature logic stays in the tasks.
+  foundation; tasks may import it; the foundation never does.
 - **New feature work is BigQuery SQL** (ADR 0015): cleaning through the model-ready table. Python only for
   raw-file parsing and reprojection at ingestion, values fitted on training data, and the model itself.
+- **Feature SQL lives in `src/features/<family>/NN_<step>.sql`** (ADR 0021), run in `NN_` order by
+  `PYTHONPATH=src poetry run python -m features <family>` into the `crime_features` dataset
+  (`stg_<family>_<step>`, `bg_<family>`, `baseline_<family>`). Families and their dependencies are in
+  `FEATURE_FAMILIES`. Import order: foundation ← `ingestion` ← `features` ← tasks. A port proves parity
+  with `features.parity` before flipping its `FeatureSource` to `backend="features"`.
+- **Don't edit frozen modules** (docstring says `FROZEN (ADR 0021)`): the Python feature code in
+  `data_wrangling/{transit,roadway}/`, `neighbourhood.py`, the builders in `features.py`, `transforms.py`
+  and the foundation's `crime.py`/`rates.py`/`scores.py`. Change the SQL in `src/features/` instead.
 - `config.py` holds paths only. Constants, dataclasses and registries live in each module's `constants.py`.
 - **Notebooks are drivers.** Reusable logic goes in `src/`. Notebooks live in `notebooks/`,
   mirroring the module tree. Figures are saved to `docs/images/<notebook-number>/`.
