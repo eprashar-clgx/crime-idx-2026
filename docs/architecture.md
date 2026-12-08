@@ -56,6 +56,10 @@ data/                # raw -> interim -> processed; catalogued in data/README.md
 - **One ingestion layer** (ADR 0014). `ingestion` loads each source into BigQuery. It
   imports only the foundation; tasks may import it (table ids, load helpers); the
   foundation never imports it.
+- **Feature work in SQL** (ADR 0015). Once a source is in BigQuery, cleaning, joins,
+  aggregation, the target and model-form transforms are BigQuery SQL. Python only parses
+  raw files and reprojects at ingestion, fits values stored with the model, and trains
+  and predicts. Python feature code is being ported under #33.
 - **`config.py` = paths only; `constants.py` per module.** Constants, dataclasses,
   and registries never live in a global dumping ground (a single global constants file
   becomes the next `core`).
