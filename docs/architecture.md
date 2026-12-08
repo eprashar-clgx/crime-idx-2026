@@ -9,7 +9,8 @@ each modelling target runs on its own **target pool** of those cities
 This file is the developer view: module layout, data flow and design vocabulary. Domain
 terms and metric definitions are in `docs/glossary.md`; decisions are in
 `docs/decisions/` (see `docs/decisions/0001-task-oriented-module-restructure.md` for the
-rationale behind this structure).
+rationale behind this structure). The end-to-end pipeline from sources to outputs, today
+and the target state, is in [`docs/end_to_end_pipeline.md`](end_to_end_pipeline.md).
 
 > **Status:** Some paths are built, others planned. Planned paths are marked
 > _(planned)_ so a reader can tell the target design from what currently exists.
