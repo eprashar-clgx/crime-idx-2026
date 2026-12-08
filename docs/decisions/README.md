@@ -35,6 +35,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0013](0013-decision-log-glossary-concepts.md) | Decision log, glossary and concept docs; descriptive doc names | Accepted | 2026-12-02 | — | #18 |
 | [0014](0014-ingestion-package-for-source-loaders.md) | One `ingestion` package for source → GCS → BigQuery loaders (amends 0001) | Accepted | 2026-12-07 | — | #30 |
 | [0015](0015-feature-work-in-sql.md) | All feature work in BigQuery SQL; Python only for parsing, reprojection, fitted values and the model | Accepted | 2026-12-08 | — | #34 |
+| [0016](0016-roadway-bigquery-raw-and-analysis-tables.md) | Roadway data in BigQuery: raw tables plus SQL-built analysis tables | Accepted | 2026-12-08 | — | #28 |
 | [0017](0017-orchestrator-review-before-asking-user.md) | Orchestrator review before an issue session asks the user (amends 0012) | Accepted | 2026-12-08 | — | #37 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no

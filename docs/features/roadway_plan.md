@@ -218,13 +218,19 @@ rebuilt from TIGER EDGES; the cached Overture parquets were deleted.
   EPSG:5070 (CONUS Albers, meters)** before any distance / length / density math — same
   equal-area CRS used for transit density (`_EQUAL_AREA_CRS`).
 - BG polygons: reuse the shared `load_state_block_groups` foundation (same as transit/crime).
+- **Storage (2026-12, #28):** the raw files (37 county ROADS zips, 65 county EDGES zips,
+  37 HPMS county pulls) are loaded to BigQuery dataset `roadway` by `ingestion.roadway`.
+  The readers pull per county from the SQL-built analysis tables (`tiger_*_2024_analysis`)
+  and `hpms_2024`. The download code lives in `ingestion/roadway/download.py`. Layout:
+  ADR 0016.
 
 ---
 
 ## 6. Repo integration (same discipline as transit)
 
 - **New build module** `src/regression_modelling/data_wrangling/roadway/` mirroring
-  `transit/`: load road layers → reproject to 5070 → sjoin / nearest to BG polygons →
+  `transit/`: pull road layers from BigQuery `roadway` (cached per county under
+  `data/interim/roadway/`) → reproject to 5070 → sjoin / nearest to BG polygons →
   aggregate to `geoid`. `build_all_roadway()` materializes
   `data/interim/sources/roadway.parquet`, exposed by a new
   `FeatureSource(name="roadway", backend="file")`. Out-of-band build (nothing in the normal
