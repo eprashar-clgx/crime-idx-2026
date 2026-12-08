@@ -31,7 +31,9 @@ tables derived from them in SQL.**
 - **Rows are not deduplicated across files.** An edge on a county line is in both
   counties' EDGES files, and an HPMS ramp pulled by a padded bbox can be in several county
   pulls. The readers dedupe as before (`(tlid, end)` and `objectid`).
-- **Analysis tables are built in SQL from the raw tables** (`ingestion/roadway/sql/`):
+- **Analysis tables are built in SQL from the raw tables** (`ingestion/roadway/sql/`; that
+  location is provisional, and #33 under ADR 0015 settles where feature SQL lives, so it
+  is not a precedent):
   - `tiger_roads_2024_analysis`: MTFCC S1100/S1200/S1630; `linearid`, `mtfcc`, `fullname`.
   - `tiger_edges_2024_analysis`: road and path edges (MTFCC S1xxx); `tlid`, `mtfcc`,
     `tnidf`, `tnidt`.
@@ -70,6 +72,13 @@ tables derived from them in SQL.**
   boundaries, and the boundary rules (`intersects` counts a point in every BG it touches,
   `within` drops it) depend on exact coincidence. The SQL port (ADR 0015) needs an explicit
   rule for points on a boundary.
+- **Datum convention.** Raw TIGER GEOGRAPHY holds NAD83 coordinates tagged as WGS84. That
+  matches today's Python: pyproj's EPSG:4269→4326 is a null shift (checked), so the BG
+  polygons (`boundaries.load_state_block_groups`) and crime points reprojected from
+  NAD83 state planes also carry NAD83 values. A true datum transform anywhere (a grid-based
+  pyproj pipeline, or a source natively in WGS84 G-realisations) would add a 1–2 m offset
+  against points that lie within cm of BG edges. #33 must keep one convention for every
+  source and for the BG polygons.
 - SQL feature work can start from the analysis tables. A raw table can feed a new
   analysis table without reloading the files.
 - A new vintage means new files in GCS and new `_{year}` tables, registered in
