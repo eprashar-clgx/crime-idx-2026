@@ -29,8 +29,10 @@ Last checked against `main` at `f48b0bc` (2026-12-08).
 
 ## Target state
 
-After the remaining BigQuery loads (#21, #22, #43) and the SQL port (#33, ADR 0015). Every
-lane runs: GCS → BigQuery raw tables → SQL features. Python remains only where ADR 0015
+After the remaining BigQuery loads (#21, #22, #43, #45) and the SQL port (#33, ADR 0015). Every
+lane runs: GCS → BigQuery raw tables → SQL features. Feature SQL lives in a top-level
+`src/features/` package writing to the `crime_features` dataset (#46); the per-family
+ports are #47 (transit), #48 (roadway), #49 (crime counts) and #50 (crime target). Python remains only where ADR 0015
 allows it (see [Language per step](#language-per-step)). Stages 4–6 are drawn as they must
 exist, but how they run is still open (see [Open choices](#open-choices-for-stages-4-6)).
 
@@ -51,7 +53,10 @@ flowchart LR
         S3["ACS 5-year, Census geography,<br/>population rings, POI proximity (.sav)"]:::ext --> I3["GCS → acs, census_geography,<br/>population_estimates, poi_proximity (#21)"]:::bq
     end
     subgraph L4["Target inputs"]
-        S4["BG + place boundaries, NeighborhoodScout<br/>population, LODES, national *_pt_u rates"]:::ext --> I4["GCS → BigQuery (#43)"]:::bq
+        S4["NeighborhoodScout population, LODES,<br/>national *_pt_u rates"]:::ext --> I4["GCS → BigQuery (#43)"]:::bq
+    end
+    subgraph L9["Boundaries"]
+        S9["Census cartographic polygons<br/>(cb_2025 BGs, cb_2024 places)"]:::ext --> I9["GCS → crime_boundaries (#45)"]:::bq
     end
     subgraph L5["IDAP property + stores"]
         S5["IDAP property records,<br/>firmographics (in-ecosystem)"]:::bq
@@ -66,11 +71,13 @@ flowchart LR
         S8["TIGER/Line + FHWA HPMS"]:::ext --> I8["GCS → roadway raw +<br/>analysis tables"]:::bq
     end
 
-    I1 --> TGT["SQL: BG crime target<br/>(counts, rates, weighted score)"]:::bq
+    I1 --> TGT["SQL → crime_features: BG crime target<br/>(counts #49; rates, weighted score #50)"]:::bq
     I4 --> TGT
+    I9 --> TGT
+    I9 --> FT
     I4 -. "LODES: denominator / filter only,<br/>never a predictor (domain rule)" .-> TGT
     I2 --> ANC["SQL: lagged agency anchor<br/>(#24: predictor or levelling)"]:::bq
-    I3 --> FT["SQL: national BG predictor table<br/>selected_v1 inputs, every BG"]:::bq
+    I3 --> FT["SQL → crime_features: national BG<br/>predictor table, every BG"]:::bq
     I4 --> FT
     S5 --> FT
     S6 --> FT
@@ -115,7 +122,7 @@ flowchart LR
     subgraph L3["Location Inc demographics (#21 open)"]
         S3["Location Inc .sav on GCS"]:::ext --> F3["Python: build_demographic_features<br/>→ demographic.parquet"]:::py
     end
-    subgraph L4["Target inputs (#43 open)"]
+    subgraph L4["Target inputs (#43, #45 open)"]
         S4["local files: cb_* boundaries, NeighborhoodScout .sav,<br/>LODES csv; *_pt_u hardcoded"]:::manual --> F4["Python: boundaries, rates"]:::py
     end
     subgraph L5["IDAP property + stores"]
@@ -175,7 +182,7 @@ in `clgx-gis-app-dev-06e3` unless a project is named.
 | Population (target denominator) | Location Inc (NeighborhoodScout model file) | to confirm [^ns] | 2025 Q4 (`location_inc_ns4_2025q4_block_group_data.sav`) | none; local `data/raw/neighborhood_scout/` | planned | #43 (open, P1) | L |
 | LODES workplace jobs | external (Census LEHD), via Location Inc | to confirm: files appear yearly in Oct–Dec, ~22 months after the data year [^lodes] | WAC 2022 | none; local `data/raw/lodes/` | planned | #43 | L. Denominator and filter only, never a predictor |
 | National `*_pt_u` rates | carrier evals dataset (`docs/weightage_methodology.md` §2) | to confirm | hardcoded `NATIONAL_PT_U_RATES` | none | planned | #43 | L |
-| BG and place boundaries | external (Census cartographic boundary files) | annual; to confirm: files appear in April of Y+1 [^cb] | BG `cb_2025`, place `cb_2024` | none; local `data/raw/boundaries/` | planned (#43); the IDAP SQL already reads `boundary.census_blockgroup` (vintage to confirm) | #43 | L |
+| BG and place boundaries | external (Census cartographic boundary files) | annual; to confirm: files appear in April of Y+1 [^cb] | BG `cb_2025`, place `cb_2024` | none; local `data/raw/boundaries/` | planned: `crime_boundaries` (#45). The IDAP SQL reads `boundary.census_blockgroup` (TIGER/Line, see [gap 10](#gaps)) | #45 (open) | L |
 | Property distress (vacancy, liens, foreclosures, transactions) | in-ecosystem (IDAP, `clgx-idap-bigquery-prd-a990`) | internal; to confirm | live views at build time; liens, foreclosures and transactions 2020–2024 | none | sources: `edr_pmd_property_pipeline.vw_address_connect`, `vw_parcel_to_address`; `edr_ent_property_fulfillment.vw_transaction_v1`; `edr_ent_property_transactions.vw_involuntary_liens_lien`. Built: `work_eprashar.bg_vacancy`, `bg_clip_liens`, `bg_clip_foreclosures`, `bg_clip_transactions` | none needed | L to rerun; needs prd access ([gap 6](#gaps)) |
 | Store counts (convenience, gas, liquor) | in-ecosystem (IDAP firmographics) | internal; to confirm | live view at build time | none | source: `edr_ent_property_firmographics.vw_edr_firmographics_enterprise`. Built: `work_eprashar.bg_<store>` | none needed | L |
 | Imagery (`roof_condition_avg`, `hardscapes_pct_avg`) | in-ecosystem (Vexcel, `clgx-idap-iefd-app-prd-ec54`) | internal; to confirm | live view at build time | none | source: `edr_ent_property_aerial_features.vw_vexcel_all_join_classes_structures`. Built: `work_eprashar.bg_imagery` | none needed | L |
@@ -245,11 +252,11 @@ where BigQuery can't do the job.
 | Download from publisher | manual; `ingestion.roadway.download` for roadway | Python scripts (#32) | Publisher APIs, paging, file formats. |
 | Parse raw files → BigQuery | Python loaders (`python -m ingestion.<source>`) | same | BigQuery can't read XLSX, `.sav`, zipped shapefiles or GTFS zips. |
 | Reproject coordinates | Python at load (`ingestion.bigquery.to_bq_frame`) | same | `GEOGRAPHY` is WGS84 only, with no transform function (Sacramento, Columbus, Dallas). |
-| Crime cleaning, category mapping, BG spatial join | Python (`load_crime_data`, `sjoin_crimes_to_bgs`) | SQL (#33) | — |
-| Rates, weighted score, target | Python (`rates`, `scores`, `make_target`) | SQL (#33) | — |
+| Crime cleaning, category mapping, BG spatial join | Python (`load_crime_data`, `sjoin_crimes_to_bgs`) | SQL in `src/features/` (#49) | — |
+| Rates, weighted score, target | Python (`rates`, `scores`, `make_target`) | SQL in `src/features/` (#50) | — |
 | Property, stores, imagery | SQL build + Python pull | SQL | — |
-| Demographics (ACS, rings, distance to centre) | Python (`features.py`) | SQL (#21 loads, #33 ports) | — |
-| Transit, roadway, neighbourhood features | Python (gtfs-kit, geopandas) | SQL (#33) | — |
+| Demographics (ACS, rings, distance to centre) | Python (`features.py`) | SQL in `src/features/` (#21 loads; port under #33) | — |
+| Transit, roadway, neighbourhood features | Python (gtfs-kit, geopandas) | SQL in `src/features/` (transit #47, roadway #48; neighbourhood under #33) | — |
 | Model-form transforms | Python (`apply_transforms`) | SQL, applying stored values | Values fitted on training data (e.g. the `_logc` centring mean) are computed in Python at fit time and stored with the model. |
 | LOCO evaluation, final fit | Python (LightGBM, scikit-learn) | Python | Model training. |
 | National scoring | — | Python | Prediction with the fitted model. |
@@ -282,6 +289,12 @@ Steps that don't exist yet, each as a question for the SDAP design. None is deci
    city crime? (Options are listed in #13.)
 9. **Within-city ranking nationally.** Which ranking unit replaces the city for
    `recall@10`-style products nationally (`docs/concepts/national-within-city-ranking-unit.md`)?
+10. **Block-group polygons.** Which BG polygons are the reference in production? Today's
+    Python reads the Census cartographic files (`cb_2025_{state}_bg_500k`, clipped to the
+    shoreline), while the IDAP SQL reads `boundary.census_blockgroup`: full TIGER/Line
+    polygons, loaded 2025-03-08, 242,748 rows. Point-in-BG results can differ near coasts
+    and edges. The SQL port uses the cartographic polygons in `crime_boundaries` (#45);
+    #52 measures the effect of switching to TIGER/Line.
 
 ## Open choices for stages 4–6
 

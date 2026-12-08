@@ -49,7 +49,8 @@ points.
 Option A, with the ingestion layer (ADR 0014). #29's target diagram now exists
 ([`end_to_end_pipeline.md`](../end_to_end_pipeline.md)); its handoff surface is ingestion,
 feature SQL (ADR 0015, #33), and training and scoring entry points, which matches Option C.
-Revisit once #33 settles where feature SQL lives.
+Feature SQL will live in a top-level `src/features/` package (user decision for #33;
+#46 scaffolds it and records the decision).
 
 ## Decision link
 
