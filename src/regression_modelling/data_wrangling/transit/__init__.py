@@ -2,8 +2,9 @@
 
 Pipeline (see docs/decisions/0002-gtfs-transit-ingestion.md, docs/features/transit_eda_plan.md):
 
-    raw zip(s)                      feeds.read_stop_features / load_city_stops
-      -> per-stop features          (span, overnight, trips/day, route types)
+    BigQuery transit.gtfs_*         feeds.read_feed_bq (loaded by ingestion.transit)
+      -> per-stop features          feeds.read_stop_features / load_city_stops
+                                    (span, overnight, trips/day, route types)
       -> colocation                 (nearest-facility distance, H1/H3 flags)
       -> build.build_transit(city)  (sjoin stops -> geoid, aggregate to BG)
       -> data/interim/sources/transit.parquet  (registry cache, backend="file")

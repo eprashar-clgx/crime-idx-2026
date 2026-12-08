@@ -53,11 +53,15 @@ def to_bq_frame(df: pd.DataFrame) -> tuple[pd.DataFrame, list[bigquery.SchemaFie
 
 
 def load_dataframe(df: pd.DataFrame, dataset: str, table: str, *,
-                   description: str | None = None) -> bigquery.Table:
-    """Replace ``dataset.table`` with ``df``; returns the loaded table."""
+                   description: str | None = None, **job_options) -> bigquery.Table:
+    """Replace ``dataset.table`` with ``df``; returns the loaded table.
+
+    ``job_options`` pass through to ``LoadJobConfig`` (e.g. ``clustering_fields``).
+    """
     ensure_dataset(dataset)
     frame, schema = to_bq_frame(df)
-    config = bigquery.LoadJobConfig(write_disposition="WRITE_TRUNCATE", schema=schema)
+    config = bigquery.LoadJobConfig(write_disposition="WRITE_TRUNCATE", schema=schema,
+                                    **job_options)
     tid = table_id(dataset, table)
     client().load_table_from_dataframe(frame, tid, job_config=config).result()
     return _describe(tid, description)

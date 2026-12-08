@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from crime_blockgroup_mapping.constants import GCS_ROOT
 from ingestion.config import raw_gcs_prefix
 from ingestion.roadway.constants import DATASET as ROADWAY_DATASET, TABLES as ROADWAY_TABLES
+from ingestion.transit.constants import TRANSIT_TABLES
 
 BQ_LOCATION = "US"  # location of the project's existing datasets
 
@@ -34,8 +35,9 @@ INGEST_SOURCES: dict[str, IngestSource] = {
         publisher="Transit agencies, via the Mobility Database (GTFS)",
         update_frequency="to confirm (per feed)",
         gcs_prefix=raw_gcs_prefix("transit"),
-        tables=(),
+        tables=TRANSIT_TABLES,
         issue=27,
+        snapshot="2026-10-02",  # GCS copy; each feed's own stamp is in `feed_snapshot`
     ),
     "roadway": IngestSource(
         name="roadway",

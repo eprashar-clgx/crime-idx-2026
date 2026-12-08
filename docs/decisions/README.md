@@ -21,7 +21,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | # | Decision | Status | Date | Superseded by | Issue |
 |---|---|---|---|---|---|
 | [0001](0001-task-oriented-module-restructure.md) | Task-oriented module restructure | Accepted | 2026-08-12 | 0003 (parts: no train/test split, `log(count+1)` target) | — |
-| [0002](0002-gtfs-transit-ingestion.md) | GTFS transit predictors: ingestion architecture | Accepted | 2026-08-20 | — | — |
+| [0002](0002-gtfs-transit-ingestion.md) | GTFS transit predictors: ingestion architecture | Accepted | 2026-08-20 | 0018 (part: feeds read from local zips) | — |
 | [0003](0003-regression-reframe-pooled-grouped-cv.md) | Regression reframe: pooled grouped CV, archived per-city baseline | Accepted | 2026-08-27 | 0007, 0010 (parts: `crime_rate` target, OLS framing) | — |
 | [0004](0004-bias-testing-architecture.md) | Bias testing: separate protected-attribute table, conditional association | Accepted | 2026-08-27 | — | — |
 | [0005](0005-promote-weighted-score-to-foundation.md) | Promote weighted-score math into the shared foundation | Accepted | 2026-08-27 | — | — |
@@ -37,6 +37,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0015](0015-feature-work-in-sql.md) | All feature work in BigQuery SQL; Python only for parsing, reprojection, fitted values and the model | Accepted | 2026-12-08 | — | #34 |
 | [0016](0016-roadway-bigquery-raw-and-analysis-tables.md) | Roadway data in BigQuery: raw tables plus SQL-built analysis tables | Accepted | 2026-12-08 | — | #28 |
 | [0017](0017-orchestrator-review-before-asking-user.md) | Orchestrator review before an issue session asks the user (amends 0012) | Accepted | 2026-12-08 | — | #37 |
+| [0018](0018-transit-gtfs-bigquery-tables.md) | GTFS feeds in BigQuery: raw `transit.gtfs_*` tables, one copy per city (amends 0002) | Accepted | 2026-12-08 | — | #27 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
 separate record.
