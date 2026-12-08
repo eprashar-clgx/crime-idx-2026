@@ -9,6 +9,7 @@ from crime_blockgroup_mapping.constants import (
     GCS_PROJECT, GCS_ROOT, UCR_YEAR,
     BQ_PROJECT, IDAP_PROJECT, IMAGERY_PROJECT, BOUNDARY_DATASET, BQ_STAGING_DATASET,
 )
+from features.tables import read_bg
 from regression_modelling.config import SQL_DIR, source_parquet
 
 # --- GCS ---
@@ -110,6 +111,8 @@ def pull_source(src, refresh: bool = False) -> pd.DataFrame:
         return pd.read_parquet(path)
     if src.backend == "bq":
         df = run_bq_pull(src.location)
+    elif src.backend == "features":
+        df = read_bg(src.location)
     elif src.backend == "gcs":
         df, _ = read_sav_from_gcs(f"{GCS_ROOT}/{src.location.format(year=UCR_YEAR)}", get_gcs_fs())
     else:

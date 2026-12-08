@@ -5,8 +5,10 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class FeatureSource:
     name: str                       # 'vacancy' → cache file name
-    backend: str                    # 'bq', 'gcs', or 'file' (materialized out-of-band)
+    backend: str                    # 'bq', 'gcs', 'file' (materialized out-of-band), or
+                                    # 'features' (crime_features.bg_<family>, ADR 0021)
     location: str                   # BQ: pull-sql name | GCS: path template | file: builder note
+                                    # | features: feature family name
     key_col: str = "geoid"          # join key in the pulled data
     feature_cols: tuple = ()        # predictor columns to keep
 
