@@ -53,7 +53,9 @@ places 2025-03-13). The registry snapshot is the GCS copy date, as for the other
 - **Rings are re-ordered to BigQuery's orientation** (exterior counter-clockwise) with
   `shapely.orient_polygons` before the load. Only the vertex order changes, never a
   coordinate, and the polygons then mean the same thing whether or not a reader treats
-  orientation as significant. No `make_valid` repair is needed.
+  orientation as significant. No `make_valid` repair is needed. The re-ordering lives in
+  `ingestion.boundaries`, not in the shared `to_bq_frame`. Any other loader that writes
+  polygons read from a shapefile must do the same.
 - **Full precision, no rounding on read.** `to_bq_frame` writes full-precision WKT. Reads
   return vertices up to 1.4e-14° off; unlike TIGER, the coordinates aren't on a 6-decimal
   grid, so ADR 0016's rounding on read does not apply.
