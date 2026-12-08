@@ -87,22 +87,11 @@ def transit_facilities_parquet(category: str):
     return INTERIM_DIR / "transit" / "facilities" / f"{category}.parquet"
 
 
-def tiger_roads_zip(state_fips: str, county_fips: str, year: int = 2024):
-    """Immutable downloaded TIGER/Line county roads zip (data/raw/roadway/tiger/).
-
-    One zip per (state, county) FIPS pair, shared across every city whose BGs fall in
-    that county (e.g. multiple cities can pull the same county). Filename mirrors the
-    Census source name so it is identifiable outside this repo:
-    ``tl_{year}_{state_fips}{county_fips}_roads.zip``.
-    """
-    return RAW_DIR / "roadway" / "tiger" / f"tl_{year}_{state_fips}{county_fips}_roads.zip"
-
-
 def roadway_tiger_county_parquet(state_fips: str, county_fips: str, year: int = 2024):
     """Cached, filtered (MTFCC-relevant) county roads layer, reprojected to EPSG:5070.
 
     data/interim/roadway/tiger/{state_fips}{county_fips}_{year}.parquet — one per county,
-    reused across cities without re-parsing the raw shapefile each build.
+    reused across cities without re-querying BigQuery each build.
     """
     return INTERIM_DIR / "roadway" / "tiger" / f"{state_fips}{county_fips}_{year}.parquet"
 
@@ -125,19 +114,10 @@ def roadway_tiger_edge_ends_parquet(state_fips: str, county_fips: str, year: int
     return INTERIM_DIR / "roadway" / "tiger_edge_ends" / f"{state_fips}{county_fips}_{year}.parquet"
 
 
-def tiger_edges_zip(state_fips: str, county_fips: str, year: int = 2024):
-    """Immutable downloaded TIGER/Line county EDGES zip (data/raw/roadway/tiger/).
+def roadway_hpms_county_parquet(state_usps: str, county_fips: str, year: int = 2024):
+    """Cached HPMS sections for one county, as stored in BigQuery `roadway.hpms_{year}`.
 
-    The topological layer (every edge carries from/to node ids TNIDF/TNIDT) — used for
-    junction degree, which the ROADS layer (one record per named road) cannot provide.
+    data/interim/roadway/hpms/{ST}_{county}_{year}.parquet, EPSG:4326 as received (f_system
+    1-4 mainline + ramps). The raw pulls this was loaded from stay in data/raw/roadway/hpms/.
     """
-    return RAW_DIR / "roadway" / "tiger" / f"tl_{year}_{state_fips}{county_fips}_edges.zip"
-
-
-def hpms_county_parquet(state_usps: str, county_fips: str, year: int = 2024):
-    """Immutable HPMS pull for one county (data/raw/roadway/hpms/{ST}_{county}_{year}.parquet).
-
-    Server-side-filtered query of FHWA's HPMS_FULL_{ST}_{year} FeatureServer (functional
-    class 1-4, mainline sections only), stored as GeoParquet in EPSG:4326 as received.
-    """
-    return RAW_DIR / "roadway" / "hpms" / f"{state_usps}_{county_fips}_{year}.parquet"
+    return INTERIM_DIR / "roadway" / "hpms" / f"{state_usps}_{county_fips}_{year}.parquet"

@@ -1,8 +1,8 @@
 """Load US Census TIGER/Line county layers: ROADS (ramps/interstates) and EDGES (junctions).
 
-Public-domain source (see docs/features/roadway_plan.md §5): one zip per (state, county)
-FIPS per layer, downloaded once to data/raw/roadway/tiger/ and cached filtered+reprojected
-to data/interim/roadway/ so repeat builds run offline.
+Public-domain source (see docs/features/roadway_plan.md §5). Read per county from the
+BigQuery analysis tables `roadway.tiger_{roads,edges}_2024_analysis` (loaded by
+`ingestion.roadway`) and cached to data/interim/roadway/, so repeat builds run offline.
 
 ROADS — one record per named road feature. MTFCC codes kept: S1100 (primary road /
 interstate & limited-access), S1200 (secondary road), S1630 (ramp). Local streets (S1400)
@@ -16,21 +16,18 @@ topology is planar, so an overpass would otherwise register as a false junction.
 """
 from __future__ import annotations
 
-import urllib.request
-
 import geopandas as gpd
 import pandas as pd
 import shapely
 
+from ingestion.roadway.constants import TIGER_ANALYSIS, TIGER_YEAR
 from regression_modelling.config import (
     roadway_tiger_county_parquet, roadway_tiger_edge_ends_parquet, roadway_tiger_junctions_parquet,
-    tiger_edges_zip, tiger_roads_zip,
 )
-
-TIGER_YEAR = 2024
-TIGER_URL = "https://www2.census.gov/geo/tiger/TIGER{year}/{layer}/tl_{year}_{fips}_{suffix}.zip"
+from regression_modelling.data_wrangling.roadway.bq import pull_county
 
 # MTFCC classes this pipeline uses (see roadway_plan.md §5 "Technical notes for the build").
+# The analysis tables keep only these rows (ingestion/roadway/sql/), so keep the two in step.
 MTFCC_RAMP = "S1630"
 MTFCC_INTERSTATE = "S1100"
 MTFCC_SECONDARY = "S1200"
@@ -49,13 +46,18 @@ MTFCC_ROAD_PREFIX = "S1"
 _EQUAL_AREA_CRS = "EPSG:5070"
 
 
-def _download(layer: str, suffix: str, dest, state_fips: str, county_fips: str, year: int) -> None:
-    if dest.exists():
-        return
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    url = TIGER_URL.format(year=year, layer=layer, fips=f"{state_fips}{county_fips}", suffix=suffix)
-    print(f"roadway[tiger]: downloading {url}")
-    urllib.request.urlretrieve(url, dest)
+_TIGER_CRS = "EPSG:4269"  # NAD83 lon/lat, stored unchanged in BigQuery GEOGRAPHY
+# TIGER/Line lon/lat are exact 6-decimal values. Restoring them keeps road and junction
+# vertices bit-identical to the BG polygon vertices they share (BG lines follow TIGER edges).
+_TIGER_DECIMALS = 6
+
+
+def _pull_layer(layer: str, state_fips: str, county_fips: str, year: int) -> gpd.GeoDataFrame:
+    """One county from `roadway.tiger_{layer}_{year}_analysis`, in EPSG:4269."""
+    int_cols = ("tlid", "tnidf", "tnidt") if layer == "edges" else ()
+    return pull_county(f"roadway_tiger_{layer}", TIGER_ANALYSIS.format(layer=layer, year=year),
+                       state_fips, county_fips, crs=_TIGER_CRS, int_cols=int_cols,
+                       decimals=_TIGER_DECIMALS)
 
 
 def load_county_roads(state_fips: str, county_fips: str, year: int = TIGER_YEAR,
@@ -69,12 +71,9 @@ def load_county_roads(state_fips: str, county_fips: str, year: int = TIGER_YEAR,
     if cache.exists() and not refresh:
         return gpd.read_parquet(cache)
 
-    zip_path = tiger_roads_zip(state_fips, county_fips, year)
-    _download("ROADS", "roads", zip_path, state_fips, county_fips, year)
-    raw = gpd.read_file(f"zip://{zip_path}")
-    raw.columns = raw.columns.str.lower()
+    raw = _pull_layer("roads", state_fips, county_fips, year)
     roads = raw[raw["mtfcc"].isin(_KEEP_MTFCC)][["mtfcc", "fullname", "geometry"]].copy()
-    roads = roads.set_crs("EPSG:4269", allow_override=True).to_crs(_EQUAL_AREA_CRS)
+    roads = roads.to_crs(_EQUAL_AREA_CRS).reset_index(drop=True)
 
     cache.parent.mkdir(parents=True, exist_ok=True)
     roads.to_parquet(cache)
@@ -104,16 +103,14 @@ def load_county_junctions(state_fips: str, county_fips: str, year: int = TIGER_Y
     if cache.exists() and not refresh:
         return gpd.read_parquet(cache)
 
-    zip_path = tiger_edges_zip(state_fips, county_fips, year)
-    _download("EDGES", "edges", zip_path, state_fips, county_fips, year)
-    edges = gpd.read_file(f"zip://{zip_path}", columns=["MTFCC", "TNIDF", "TNIDT"])
-    edges = edges[edges["MTFCC"].isin(JUNCTION_MTFCC)]
+    edges = _pull_layer("edges", state_fips, county_fips, year)
+    edges = edges[edges["mtfcc"].isin(JUNCTION_MTFCC)]
 
     ends = pd.concat([
-        pd.DataFrame({"node": edges["TNIDF"].values,
+        pd.DataFrame({"node": edges["tnidf"].values,
                       "x": edges.geometry.map(lambda g: g.coords[0][0]).values,
                       "y": edges.geometry.map(lambda g: g.coords[0][1]).values}),
-        pd.DataFrame({"node": edges["TNIDT"].values,
+        pd.DataFrame({"node": edges["tnidt"].values,
                       "x": edges.geometry.map(lambda g: g.coords[-1][0]).values,
                       "y": edges.geometry.map(lambda g: g.coords[-1][1]).values}),
     ])
@@ -122,7 +119,7 @@ def load_county_junctions(state_fips: str, county_fips: str, year: int = TIGER_Y
 
     out = gpd.GeoDataFrame(nodes[["node", "degree"]],
                            geometry=gpd.points_from_xy(nodes["x"], nodes["y"]),
-                           crs="EPSG:4269").to_crs(_EQUAL_AREA_CRS)
+                           crs=_TIGER_CRS).to_crs(_EQUAL_AREA_CRS)
     cache.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(cache)
     print(f"roadway[tiger]: {state_fips}{county_fips} -> {len(out):,} street junctions "
@@ -152,17 +149,15 @@ def load_county_edge_ends(state_fips: str, county_fips: str, year: int = TIGER_Y
     if cache.exists() and not refresh:
         return pd.read_parquet(cache)
 
-    zip_path = tiger_edges_zip(state_fips, county_fips, year)
-    _download("EDGES", "edges", zip_path, state_fips, county_fips, year)
-    edges = gpd.read_file(f"zip://{zip_path}", columns=["TLID", "MTFCC", "TNIDF", "TNIDT"])
-    edges = edges[edges["MTFCC"].str.startswith(MTFCC_ROAD_PREFIX)]
-    geom = edges.set_crs("EPSG:4269", allow_override=True).to_crs(_EQUAL_AREA_CRS).geometry.values
+    edges = _pull_layer("edges", state_fips, county_fips, year)
+    edges = edges[edges["mtfcc"].str.startswith(MTFCC_ROAD_PREFIX)]
+    geom = edges.to_crs(_EQUAL_AREA_CRS).geometry.values
 
     frames = []
-    for end, node_col, idx in (("f", "TNIDF", 0), ("t", "TNIDT", -1)):
+    for end, node_col, idx in (("f", "tnidf", 0), ("t", "tnidt", -1)):
         pts = shapely.get_point(geom, idx)
-        frames.append(pd.DataFrame({"tlid": edges["TLID"].values, "end": end,
-                                    "mtfcc": edges["MTFCC"].values,
+        frames.append(pd.DataFrame({"tlid": edges["tlid"].values, "end": end,
+                                    "mtfcc": edges["mtfcc"].values,
                                     "node": edges[node_col].values,
                                     "x": shapely.get_x(pts), "y": shapely.get_y(pts)}))
     out = pd.concat(frames, ignore_index=True)
