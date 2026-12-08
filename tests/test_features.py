@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from features.constants import FEATURE_FAMILIES, SQL_DEFAULTS, FeatureFamily
-from features.parity import Tolerance, compare_frames
+from features.data_diff import Tolerance, diff_frames
 from features.runner import SQL_ROOT, TemplateError, family_order, family_steps, plan, render
 
 FIXTURE_ROOT = Path(__file__).parent / "fixtures" / "features_sql"
@@ -85,40 +85,40 @@ def test_registered_families_have_sql_and_registered_dependencies():
         assert set(fam.depends_on) <= FEATURE_FAMILIES.keys()
 
 
-# --- parity ---
+# --- data diff ---
 
-def test_parity_passes_within_tolerance_and_lists_mismatches():
+def test_data_diff_passes_within_tolerance_and_lists_mismatches():
     base = pd.DataFrame({"geoid": ["a", "b", "c"], "dist_m": [100.0, 200.0, np.nan],
                          "label": ["x", "y", None]})
     cand = pd.DataFrame({"geoid": ["c", "b", "a"], "dist_m": [np.nan, 203.0, 100.5],
                          "label": [None, "y", "z"]})
-    report = compare_frames(base, cand, tolerances={"dist_m": Tolerance(abs=1.0)})
+    report = diff_frames(base, cand, tolerances={"dist_m": Tolerance(abs=1.0)})
     assert not report.ok
     assert list(report.mismatches) == ["dist_m", "label"]
     assert report.mismatches["dist_m"]["geoid"].tolist() == ["b"]
     assert report.mismatches["label"].to_dict("records") == [
-        {"geoid": "a", "baseline": "x", "candidate": "z"}]
+        {"geoid": "a", "legacy": "x", "new": "z"}]
 
-    loose = compare_frames(base, cand, tolerances={"dist_m": Tolerance(rel=0.02)}, columns=["dist_m"])
+    loose = diff_frames(base, cand, tolerances={"dist_m": Tolerance(rel=0.02)}, columns=["dist_m"])
     assert loose.ok
 
 
-def test_parity_composite_key_reports_missing_keys_and_columns():
+def test_data_diff_composite_key_reports_missing_keys_and_columns():
     base = pd.DataFrame({"geoid": ["a", "a", "b"], "category": ["burglary", "robbery", "burglary"],
                          "count": [1, 2, 3], "old": [0, 0, 0]})
     cand = pd.DataFrame({"geoid": ["a", "a", "c"], "category": ["robbery", "burglary", "burglary"],
                          "count": [2, 1, 3], "new": [0, 0, 0]})
-    report = compare_frames(base, cand, key=["geoid", "category"])
-    assert report.only_in_baseline.to_dict("records") == [{"geoid": "b", "category": "burglary"}]
-    assert report.only_in_candidate.to_dict("records") == [{"geoid": "c", "category": "burglary"}]
+    report = diff_frames(base, cand, key=["geoid", "category"])
+    assert report.only_in_legacy.to_dict("records") == [{"geoid": "b", "category": "burglary"}]
+    assert report.only_in_new.to_dict("records") == [{"geoid": "c", "category": "burglary"}]
     assert report.missing_columns == ["old"] and report.extra_columns == ["new"]
     assert "count" not in report.mismatches and not report.ok
 
 
-def test_parity_rejects_duplicate_keys():
+def test_data_diff_rejects_duplicate_keys():
     df = pd.DataFrame({"geoid": ["a", "a"], "v": [1, 2]})
     with pytest.raises(ValueError, match="duplicate keys"):
-        compare_frames(df, df)
+        diff_frames(df, df)
 
 
 # --- backend switch ---

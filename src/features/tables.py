@@ -9,8 +9,8 @@ def bg_table(family: str) -> str:
     return f"bg_{family}"
 
 
-def baseline_table(family: str) -> str:
-    return f"baseline_{family}"
+def legacy_table(family: str) -> str:
+    return f"legacy_{family}"
 
 
 def stg_table(family: str, step: str) -> str:

@@ -34,15 +34,16 @@ one runner before they start, and each must show that its SQL matches today's Py
   `clgx-gis-app-dev-06e3`, `US`):
   - `stg_<family>_<step>`: cleaned or intermediate tables;
   - `bg_<family>`: the family's block-group features, keyed on `geoid`;
-  - `baseline_<family>`: the frozen Python output for the parity check.
-- **Parity check:** `features.parity.write_baseline(family, df)` stores the Python output
-  (the caller runs the Python builder, so `features` never imports a task);
-  `compare(family, key, tolerances)` compares `baseline_<family>` with `bg_<family>`
+  - `legacy_<family>`: the legacy output (today's Python) for the data diff.
+- **Data diff** (often called reconciliation in data migrations):
+  `features.data_diff.write_legacy(family, df)` stores the Python output as the family's
+  legacy output (the caller runs the Python builder, so `features` never imports a task);
+  `diff(family, key, tolerances)` compares `legacy_<family>` with `bg_<family>`
   column by column with a per-column tolerance, on one key column or several, and lists
   every key that differs.
 - **Backend switch:** `FeatureSource.backend = "features"` (location = family) makes
   `pull_source` read `crime_features.bg_<family>`. Each port flips its family when it
-  passes the parity check.
+  passes its data diff.
 - **Frozen Python:** a module whose logic has an open port issue is marked frozen in its
   module docstring (`FROZEN (ADR 0021)`, pointing to that issue) and is not edited; changes
   go into the SQL. A module is marked frozen when its port sub-issue is created, or at the

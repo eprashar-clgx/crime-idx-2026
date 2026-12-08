@@ -9,7 +9,7 @@ from ingestion.transit.constants import DATASET as TRANSIT_DATASET
 FEATURE_DATASET = "crime_features"
 FEATURE_DATASET_DESCRIPTION = (
     "Feature SQL output (src/features, ADR 0021): stg_* cleaned, bg_* block-group "
-    "features, baseline_* frozen Python output for parity checks."
+    "features, legacy_* Python output for the data diff."
 )
 
 # Cartographic polygons loaded by the boundaries loader (#45); TIGER switch measured in #52.

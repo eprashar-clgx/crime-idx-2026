@@ -6,8 +6,8 @@ Layout: one folder per feature family, ``features/<family>/NN_<step>.sql``. The 
 
 - ``stg_<family>_<step>``: cleaned or intermediate tables;
 - ``bg_<family>``: the family's block-group features, keyed on ``geoid``;
-- ``baseline_<family>``: the frozen Python output, written by ``parity.write_baseline``
-  and compared with ``bg_<family>`` by ``parity.compare``.
+- ``legacy_<family>``: the legacy output (today's Python), written by
+  ``data_diff.write_legacy`` and compared with ``bg_<family>`` by ``data_diff.diff``.
 
 Families and the families they depend on are listed in ``constants.FEATURE_FAMILIES``.
 

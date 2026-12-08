@@ -170,14 +170,13 @@ In-ecosystem data in BigQuery: CoreLogic property records and business listings.
   target. Each family is ported, checked and switched over on its own.
   *In code:* the folder `src/features/<family>/` (steps `NN_<step>.sql`), an entry in
   `FEATURE_FAMILIES`, output table `crime_features.bg_<family>`.
-- **parity baseline** — a feature family's output from today's Python code, stored
-  unchanged so the SQL version can be checked against it. Not the per-city baseline (an
-  archived model fit).
-  *In code:* `crime_features.baseline_<family>`, written by `features.parity.write_baseline`.
-- **parity check** — the column-by-column comparison of a feature family's SQL output with
-  its parity baseline, within a stated tolerance per column, listing every block group
-  (or key) that differs. A family switches to SQL only after it passes (ADR 0015, 0021).
-  *In code:* `features.parity.compare` / `compare_frames`, `Tolerance`, `ParityReport`.
+- **legacy output** — a feature family's output from today's Python code, stored
+  unchanged so the SQL version can be checked against it.
+  *In code:* `crime_features.legacy_<family>`, written by `features.data_diff.write_legacy`.
+- **data diff** — the column-by-column comparison of a feature family's SQL output with
+  its legacy output, within a stated tolerance per column, listing every block group (or
+  key) that differs. A family switches to SQL only after it passes (ADR 0015, 0021).
+  *In code:* `features.data_diff.diff` / `diff_frames`, `Tolerance`, `DiffReport`.
 
 ## Model training
 

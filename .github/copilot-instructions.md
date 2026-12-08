@@ -59,9 +59,9 @@ Read before non-trivial work:
   raw-file parsing and reprojection at ingestion, values fitted on training data, and the model itself.
 - **Feature SQL lives in `src/features/<family>/NN_<step>.sql`** (ADR 0021), run in `NN_` order by
   `PYTHONPATH=src poetry run python -m features <family>` into the `crime_features` dataset
-  (`stg_<family>_<step>`, `bg_<family>`, `baseline_<family>`). Families and their dependencies are in
-  `FEATURE_FAMILIES`. Import order: foundation ← `ingestion` ← `features` ← tasks. A port proves parity
-  with `features.parity` before flipping its `FeatureSource` to `backend="features"`.
+  (`stg_<family>_<step>`, `bg_<family>`, `legacy_<family>`). Families and their dependencies are in
+  `FEATURE_FAMILIES`. Import order: foundation ← `ingestion` ← `features` ← tasks. A port passes a data diff
+  (`features.data_diff`) before flipping its `FeatureSource` to `backend="features"`.
 - **Don't edit frozen modules** (docstring says `FROZEN (ADR 0021)`): today `data_wrangling/transit/`,
   `data_wrangling/roadway/` and the foundation's `crime.py`/`rates.py`/`scores.py`. Change the SQL in
   `src/features/` instead. A module is marked frozen when its port sub-issue is created, or at the latest

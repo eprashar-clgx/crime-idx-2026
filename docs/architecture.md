@@ -35,7 +35,7 @@ src/
   features/                        # LAYER: feature SQL -> BigQuery crime_features (ADR 0015, 0021)
     constants.py                   # FEATURE_FAMILIES registry (depends_on), SQL_DEFAULTS placeholders
     runner.py · __main__.py        # python -m features <family>: run NN_<step>.sql in order
-    parity.py · tables.py          # baseline_<family> vs bg_<family> parity check; table names/readers
+    data_diff.py · tables.py       # data diff legacy_<family> vs bg_<family>; table names/readers
     <family>/NN_<step>.sql         # one folder per feature family (added by the #33 ports)
   regression_modelling/            # TASK: POC crime-risk model rebuild
     config.py · constants.py       # PREDICTOR_COLS, TARGET_CATEGORIES, FEATURE_SOURCES
@@ -68,7 +68,7 @@ data/                # raw -> interim -> processed; catalogued in data/README.md
   raw files and reprojects at ingestion, fits values stored with the model, and trains
   and predicts. Python feature code is being ported under #33.
 - **One feature-SQL layer** (ADR 0021). Feature SQL lives in `src/features/<family>/`
-  and writes to `crime_features` (`stg_*`, `bg_*`, `baseline_*`). Import order:
+  and writes to `crime_features` (`stg_*`, `bg_*`, `legacy_*`). Import order:
   foundation ← `ingestion` ← `features` ← tasks. Python with an open port issue is
   **frozen** (marked in each module docstring): don't edit it, change the SQL.
 - **`config.py` = paths only; `constants.py` per module.** Constants, dataclasses,
@@ -169,8 +169,8 @@ Goal: **build every block-group feature in BigQuery SQL** (ADR 0015, 0021).
 - **runner** — `python -m features <family> [--with-deps] [--dry-run]` fills
   `SQL_DEFAULTS` placeholders (`str.format`; literal braces are `{{ }}`) and runs each
   step on the shared `ingestion.bigquery` client into `crime_features`.
-- **parity** — `write_baseline(family, df)` stores the frozen Python output as
-  `baseline_<family>`; `compare(family, key, tolerances)` checks `bg_<family>` against it
+- **data_diff** — `write_legacy(family, df)` stores the legacy output (today's Python) as
+  `legacy_<family>`; `diff(family, key, tolerances)` checks `bg_<family>` against it
   column by column and lists every differing key.
 - Output: `crime_features.bg_<family>`, read by `pull_source` when a `FeatureSource` has
   `backend="features"`.
