@@ -1,10 +1,3 @@
-"""ACS and Census block-group features: crosswalk averages, division, distance, population
-rings; plus `assemble_features`, which joins every FEATURE_SOURCES entry onto them.
-
-FROZEN (ADR 0021): the ACS and Census builders are being ported to SQL in `src/features/`
-(#33). Don't edit them; change the SQL. Kept until the final model-level check (#51).
-`assemble_features` is registry assembly, not feature logic, and is not frozen.
-"""
 import pandas as pd
 from crime_blockgroup_mapping.config import INTERIM_DIR
 from crime_blockgroup_mapping.constants import GCS_ROOT, UCR_YEAR

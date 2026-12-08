@@ -43,13 +43,16 @@ one runner before they start, and each must show that its SQL matches today's Py
 - **Backend switch:** `FeatureSource.backend = "features"` (location = family) makes
   `pull_source` read `crime_features.bg_<family>`. Each port flips its family when it
   passes the parity check.
-- **Frozen Python:** the Python feature code being ported is marked frozen in its module
-  docstring and is not edited; changes go into the SQL. It is deleted only after the final
-  model-level LOCO check (#51). Frozen: `data_wrangling/{transit,roadway}/`,
-  `neighbourhood.py`, the ACS and Census builders in `features.py`,
-  `feature_engineering/transforms.py`, and the foundation's `crime.py`, `rates.py` and
-  `scores.py`. Not frozen: `assemble_features` and `dataset.py` (`build_model_table`),
-  which assemble the model table.
+- **Frozen Python:** a module whose logic has an open port issue is marked frozen in its
+  module docstring (`FROZEN (ADR 0021)`, pointing to that issue) and is not edited; changes
+  go into the SQL. A module is marked frozen when its port sub-issue is created, or at the
+  latest in the PR that adds that port's first SQL step. Frozen code is deleted only
+  after the final model-level LOCO check (#51). Frozen now: `data_wrangling/transit/`
+  (#47), `data_wrangling/roadway/` (#48), and the foundation's `crime.py` (#49), `rates.py`
+  and `scores.py` (#50). Not yet frozen, because their port sub-issues don't exist yet:
+  `neighbourhood.py`, the ACS and Census builders in `features.py` (waiting on #21) and
+  `feature_engineering/transforms.py`. Never frozen: `assemble_features` and `dataset.py`
+  (`build_model_table`), which assemble the model table.
 - **Import rules:** foundation ← `ingestion` ← `features` ← tasks. `features` imports only
   `ingestion` and the foundation.
 

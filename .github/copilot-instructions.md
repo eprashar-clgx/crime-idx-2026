@@ -62,9 +62,10 @@ Read before non-trivial work:
   (`stg_<family>_<step>`, `bg_<family>`, `baseline_<family>`). Families and their dependencies are in
   `FEATURE_FAMILIES`. Import order: foundation ← `ingestion` ← `features` ← tasks. A port proves parity
   with `features.parity` before flipping its `FeatureSource` to `backend="features"`.
-- **Don't edit frozen modules** (docstring says `FROZEN (ADR 0021)`): the Python feature code in
-  `data_wrangling/{transit,roadway}/`, `neighbourhood.py`, the builders in `features.py`, `transforms.py`
-  and the foundation's `crime.py`/`rates.py`/`scores.py`. Change the SQL in `src/features/` instead.
+- **Don't edit frozen modules** (docstring says `FROZEN (ADR 0021)`): today `data_wrangling/transit/`,
+  `data_wrangling/roadway/` and the foundation's `crime.py`/`rates.py`/`scores.py`. Change the SQL in
+  `src/features/` instead. A module is marked frozen when its port sub-issue is created, or at the latest
+  in the PR that adds that port's first SQL step.
 - `config.py` holds paths only. Constants, dataclasses and registries live in each module's `constants.py`.
 - **Notebooks are drivers.** Reusable logic goes in `src/`. Notebooks live in `notebooks/`,
   mirroring the module tree. Figures are saved to `docs/images/<notebook-number>/`.

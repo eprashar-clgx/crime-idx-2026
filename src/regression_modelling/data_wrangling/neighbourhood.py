@@ -1,8 +1,5 @@
 """Build the BG-level neighbourhood-context table: neighbour averages + store densities.
 
-FROZEN (ADR 0021): being ported to SQL in `src/features/` (#33).
-Don't edit this module; change the SQL. Kept until the final model-level check (#51).
-
 `build_neighbourhood()` writes data/interim/sources/neighbourhood.parquet, the parquet the
 `neighbourhood` FeatureSource (backend="file") reads via `pull_source`. National coverage:
 it runs on every BG in the 2025 cartographic-boundary layer, not just the model cities.

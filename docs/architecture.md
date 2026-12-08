@@ -69,8 +69,8 @@ data/                # raw -> interim -> processed; catalogued in data/README.md
   and predicts. Python feature code is being ported under #33.
 - **One feature-SQL layer** (ADR 0021). Feature SQL lives in `src/features/<family>/`
   and writes to `crime_features` (`stg_*`, `bg_*`, `baseline_*`). Import order:
-  foundation ← `ingestion` ← `features` ← tasks. The Python it replaces is **frozen**
-  (marked in each module docstring): don't edit it, change the SQL.
+  foundation ← `ingestion` ← `features` ← tasks. Python with an open port issue is
+  **frozen** (marked in each module docstring): don't edit it, change the SQL.
 - **`config.py` = paths only; `constants.py` per module.** Constants, dataclasses,
   and registries never live in a global dumping ground (a single global constants file
   becomes the next `core`).
