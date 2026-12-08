@@ -1,5 +1,8 @@
 """GTFS transit predictors for the regression_modelling task.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/transit/` (#47).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 Pipeline (see docs/decisions/0002-gtfs-transit-ingestion.md, docs/features/transit_eda_plan.md):
 
     BigQuery transit.gtfs_*         feeds.read_feed_bq (loaded by ingestion.transit)

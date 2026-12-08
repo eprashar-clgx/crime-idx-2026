@@ -1,5 +1,8 @@
 """Load US Census TIGER/Line county layers: ROADS (ramps/interstates) and EDGES (junctions).
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/roadway/` (#48).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 Public-domain source (see docs/features/roadway_plan.md §5). Read per county from the
 BigQuery analysis tables `roadway.tiger_{roads,edges}_2024_analysis` (loaded by
 `ingestion.roadway`) and cached to data/interim/roadway/, so repeat builds run offline.

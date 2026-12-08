@@ -1,4 +1,8 @@
-"""Load crime incidents, spatial-join to block groups, map categories, aggregate to BG counts."""
+"""Load crime incidents, spatial-join to block groups, map categories, aggregate to BG counts.
+
+FROZEN (ADR 0021): being ported to SQL in `src/features/` (#49).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+"""
 import pandas as pd
 import geopandas as gpd
 

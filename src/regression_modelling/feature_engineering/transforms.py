@@ -1,5 +1,8 @@
 """Predictor functional-form transforms for modeling / EDA.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/` (#33).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 Right-skewed transit supply features are log1p-compressed into `{col}_log`; the structural
 zeros (stopless BGs) are split into a `transit_has_transit` indicator so the model can
 separate "no transit at all" from "how much" instead of conflating both at log1p(0)=0.

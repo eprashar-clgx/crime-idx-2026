@@ -1,4 +1,8 @@
-"""Population source + LODES jobs + per-1,000 rate normalization for the BG crime table."""
+"""Population source + LODES jobs + per-1,000 rate normalization for the BG crime table.
+
+FROZEN (ADR 0021): being ported to SQL in `src/features/` (#50).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+"""
 import pandas as pd
 import pyreadstat
 

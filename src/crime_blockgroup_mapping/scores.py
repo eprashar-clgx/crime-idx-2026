@@ -1,5 +1,8 @@
 """Weighted crime-score / relative-risk math (shared foundation, ADR 0005).
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/` (#50).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 Promoted out of `carrier_eval.scores` so BOTH tasks can use it without a task→task
 import (ADR 0001 seam): `carrier_eval` re-exports these, `regression_modelling` builds
 the `log(wtotal_rate)` target from them. The math is documented in

@@ -1,5 +1,8 @@
 """Build the BG-level roadway feature table: TIGER roads/edges + HPMS arterials -> geoid.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/roadway/` (#48).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 `build_roadway(city)` materializes a per-city contribution; `build_all_roadway()` stacks
 all model cities into data/interim/sources/roadway.parquet — the parquet the `roadway`
 FeatureSource (backend="file") reads via `pull_source`, mirroring transit.build (see
