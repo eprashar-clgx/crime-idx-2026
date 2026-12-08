@@ -39,6 +39,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0017](0017-orchestrator-review-before-asking-user.md) | Orchestrator review before an issue session asks the user (amends 0012) | Accepted | 2026-12-08 | — | #37 |
 | [0018](0018-transit-gtfs-bigquery-tables.md) | GTFS feeds in BigQuery: raw `transit.gtfs_*` tables, one copy per city (amends 0002) | Accepted | 2026-12-08 | — | #27 |
 | [0019](0019-city-crime-bigquery-layout.md) | City crime in BigQuery: raw tables, config tables and naming | Accepted | 2026-12-08 | — | #26 |
+| [0020](0020-cartographic-boundaries-bigquery.md) | Cartographic block groups and places in BigQuery (`crime_boundaries`) | Accepted | 2026-12-08 | — | #45 |
 | [0021](0021-feature-sql-package-and-crime-features-dataset.md) | Feature SQL in `src/features/`, run per feature family into `crime_features`; Python feature code frozen | Accepted | 2026-12-08 | — | #46 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
