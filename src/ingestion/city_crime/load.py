@@ -25,11 +25,10 @@ import pandas as pd
 from crime_blockgroup_mapping.constants import CITIES, CityConfig
 from crime_blockgroup_mapping.crime import crime_points, normalize_columns, read_crime_file
 from ingestion.bigquery import client, load_dataframe, table_id
-from ingestion.city_crime import CONFIG_TABLES, DATASET, raw_table_id, raw_table_name
+from ingestion.city_crime.constants import (
+    CONFIG_TABLES, DATASET, RAW_TABLE, RAW_TABLES, RAW_YEARS, SNAPSHOT, TARGET_YEAR,
+)
 from ingestion.config import RAW_GCS_ROOT
-from ingestion.constants import INGEST_SOURCES
-
-TARGET_YEAR = 2025  # the year the model uses; a raw table whose busiest year differs is flagged
 
 
 @dataclass
@@ -125,10 +124,10 @@ def load_city(city: str, snapshot: str) -> str:
     year = busiest_year(normalize_columns(df), cfg)
     if year != TARGET_YEAR:
         print(f"WARNING {city}: busiest year is {year}, not {TARGET_YEAR}")
-    name = raw_table_name(city, year, snapshot)
-    if f"{DATASET}.{name}" not in INGEST_SOURCES["city_crime"].tables:
-        raise RuntimeError(f"{DATASET}.{name} is not in INGEST_SOURCES['city_crime'].tables; "
-                           "register it before loading")
+    name = RAW_TABLE.format(city=city, year=year, snapshot=snapshot.replace("-", ""))
+    if name != RAW_TABLES.get(city):
+        raise RuntimeError(f"{city}: would load {DATASET}.{name}, but constants register "
+                           f"{RAW_TABLES.get(city)}; update RAW_YEARS / SNAPSHOT first")
     gdf, n_invalid = raw_frame(df, cfg)
     tbl = load_dataframe(gdf, DATASET, name,
                          description=_describe(cfg, uri, snapshot, stats, year, n_invalid))
@@ -141,7 +140,7 @@ def load_city(city: str, snapshot: str) -> str:
 
 def _published_names(city: str) -> dict[str, str]:
     """Normalized column name (as in ``CityConfig``) → the raw table's published header."""
-    headers = [f.name for f in client().get_table(raw_table_id(city)).schema
+    headers = [f.name for f in client().get_table(table_id(DATASET, RAW_TABLES[city])).schema
                if f.name not in ("source_row", "geom")]
     return dict(zip(normalize_columns(pd.DataFrame(columns=headers)).columns, headers))
 
@@ -155,7 +154,7 @@ def config_frames() -> dict[str, pd.DataFrame]:
         start, end = cfg.year_filter or (None, None)
         config.append({
             "city": city, "name": cfg.name, "state_fips": cfg.state_fips,
-            "place_fips": cfg.place_fips, "raw_table": raw_table_id(city),
+            "place_fips": cfg.place_fips, "raw_table": table_id(DATASET, RAW_TABLES[city]),
             "source_uri": gcs_uri(cfg),
             "date_col": pub(cfg.date_col),
             "year_start": pd.Timestamp(start).date() if start else None,
@@ -201,10 +200,7 @@ def load_config() -> None:
 
 
 def load(cities=None, config: bool = True) -> None:
-    snapshot = INGEST_SOURCES["city_crime"].snapshot
-    if not snapshot:
-        raise RuntimeError("set INGEST_SOURCES['city_crime'].snapshot before loading")
     for city in cities or CITIES:
-        load_city(city, snapshot)
+        load_city(city, SNAPSHOT)
     if config:
         load_config()

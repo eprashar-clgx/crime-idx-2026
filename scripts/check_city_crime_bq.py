@@ -29,8 +29,9 @@ import pandas as pd                                               # noqa: E402
 import regression_modelling.data_wrangling.dataset as ds          # noqa: E402
 from crime_blockgroup_mapping.constants import CITIES             # noqa: E402
 from crime_blockgroup_mapping.crime import load_crime_data        # noqa: E402
-from ingestion.bigquery import client                             # noqa: E402
-from ingestion.city_crime import raw_table_id                     # noqa: E402
+from ingestion.bigquery import client, table_id                   # noqa: E402
+from ingestion.city_crime.constants import DATASET as CRIME_DATASET  # noqa: E402
+from ingestion.city_crime.constants import RAW_TABLES               # noqa: E402
 
 CACHE = ds.INTERIM_DIR / "bg_crime"
 
@@ -47,7 +48,8 @@ def check(city: str) -> dict:
         .geom_equals_exact(via_bq.geometry.reset_index(drop=True), tolerance=0).all())
 
     stored = client().query(
-        f"SELECT source_row, ST_X(geom) AS x, ST_Y(geom) AS y FROM `{raw_table_id(city)}` "
+        f"SELECT source_row, ST_X(geom) AS x, ST_Y(geom) AS y FROM "
+        f"`{table_id(CRIME_DATASET, RAW_TABLES[city])}` "
         "WHERE geom IS NOT NULL").to_dataframe()
     pts = pd.DataFrame({"source_row": via_bq["source_row"].to_numpy(),
                         "px": via_bq.geometry.x.to_numpy(), "py": via_bq.geometry.y.to_numpy()})

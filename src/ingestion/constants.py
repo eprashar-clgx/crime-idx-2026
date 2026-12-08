@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from crime_blockgroup_mapping.constants import GCS_ROOT
+from ingestion.city_crime.constants import CITY_CRIME_TABLES, SNAPSHOT as CITY_CRIME_SNAPSHOT
 from ingestion.config import raw_gcs_prefix
 from ingestion.roadway.constants import DATASET as ROADWAY_DATASET, TABLES as ROADWAY_TABLES
 from ingestion.transit.constants import TRANSIT_TABLES
@@ -27,35 +28,9 @@ INGEST_SOURCES: dict[str, IngestSource] = {
         publisher="City open-data portals (20 cities)",
         update_frequency="to confirm (per portal)",
         gcs_prefix=raw_gcs_prefix("city_crime"),
-        # Raw tables are <city>_<year with most rows>_<snapshot>; then the config tables.
-        tables=(
-            "crime_incidents.houston_2025_20261208",
-            "crime_incidents.chicago_2025_20261208",
-            "crime_incidents.atlanta_2025_20261208",
-            "crime_incidents.sacramento_2025_20261208",
-            "crime_incidents.san_francisco_2025_20261208",
-            "crime_incidents.pittsburgh_2025_20261208",
-            "crime_incidents.kansas_city_2025_20261208",
-            "crime_incidents.columbus_2024_20261208",
-            "crime_incidents.jacksonville_2023_20261208",
-            "crime_incidents.detroit_2023_20261208",
-            "crime_incidents.philadelphia_2025_20261208",
-            "crime_incidents.milwaukee_2024_20261208",
-            "crime_incidents.baltimore_2023_20261208",
-            "crime_incidents.dc_2025_20261208",
-            "crime_incidents.oakland_2025_20261208",
-            "crime_incidents.new_york_2025_20261208",
-            "crime_incidents.dallas_2025_20261208",
-            "crime_incidents.denver_2022_20261208",
-            "crime_incidents.las_vegas_2025_20261208",
-            "crime_incidents.seattle_2025_20261208",
-            "crime_incidents.city_config",
-            "crime_incidents.city_code_map",
-            "crime_incidents.city_refine_patterns",
-            "crime_incidents.city_drop_points",
-        ),
+        tables=CITY_CRIME_TABLES,
         issue=26,
-        snapshot="2026-12-08",
+        snapshot=CITY_CRIME_SNAPSHOT,
     ),
     "transit": IngestSource(
         name="transit",

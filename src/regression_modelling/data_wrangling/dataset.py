@@ -24,8 +24,8 @@ from regression_modelling.constants import (
 from regression_modelling.data_wrangling.features import assemble_features
 from regression_modelling.data_wrangling.lagged_agency import build_lagged_agency_anchor
 from regression_modelling.feature_engineering.transforms import apply_transforms
-from ingestion.bigquery import client
-from ingestion.city_crime import raw_table_id
+from ingestion.bigquery import client, table_id
+from ingestion.city_crime.constants import DATASET as CRIME_DATASET, RAW_TABLES
 
 
 def pull_raw_incidents(city: str, refresh: bool = False) -> pd.DataFrame:
@@ -37,7 +37,7 @@ def pull_raw_incidents(city: str, refresh: bool = False) -> pd.DataFrame:
     path = INTERIM_DIR / "crime_incidents" / f"{city}.parquet"
     if path.exists() and not refresh:
         return pd.read_parquet(path)
-    tid = raw_table_id(city)
+    tid = table_id(CRIME_DATASET, RAW_TABLES[city])
     fields = [f for f in client().get_table(tid).schema if f.name != "geom"]
     df = (client().list_rows(tid, selected_fields=fields).to_dataframe()
           .sort_values("source_row").reset_index(drop=True))
