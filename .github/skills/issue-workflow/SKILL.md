@@ -86,7 +86,9 @@ The **orchestrator** is the planning session in the root checkout, named `orches
 
 **Issue session:**
 
-1. Find the session named `orchestrator` with `list_sessions`. If the tools are missing or there is no such session, skip to step 4 and say "orchestrator review skipped: not available".
+1. Find the session named `orchestrator` with `list_sessions`.
+   - A session renamed after it started may still be listed under its ID. If no listed session has that name, look the ID up with `grep -l '^name: orchestrator$' ~/.copilot/session-state/*/workspace.yaml`. The ID is the folder name. Use it only if `list_sessions` shows it, and send to the full ID.
+   - If the tools are missing or neither lookup finds it, skip to step 4 and say "orchestrator review skipped: not available".
 2. Send one message:
 
    ```text
