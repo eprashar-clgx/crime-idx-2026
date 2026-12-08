@@ -81,7 +81,7 @@ flowchart TD
     subgraph SRC["External sources"]
         BQ["BigQuery property tables<br/>regression_modelling/data_wrangling/sql/build/"]
         GCS["GCS .sav demographics<br/>gs://geospatial-projects/location_inc"]
-        CITY["City crime CSVs 2025<br/>data/raw/city_crime/{city}/"]
+        CITY["City crime incidents (raw, per city)<br/>BigQuery crime_incidents, loaded by ingestion.city_crime"]
         NS["NeighborhoodScout .sav<br/>population + existing model scores"]
         EV["Carrier evals parquet<br/>data/evals/"]
     end
@@ -138,7 +138,8 @@ tasks import from; replaces the old `core`. The city registry and crime taxonomy
 `CRIME_CATEGORIES`) live in `constants.py`; paths in `config.py`.
 - **boundaries** — load the city polygon (Census places) and state block groups,
   label block groups within the city by centroid.
-- **crime** — load raw incident CSVs, spatial-join to block groups, map city-specific
+- **crime** — clean raw incidents (the file, or the raw BigQuery table passed in as
+  `raw=` by `build_bg_crime`; ADR 0019), spatial-join to block groups, map city-specific
   crime codes to the 7 primary categories, aggregate to BG-level counts (composites
   exclude vandalism).
 - **rates** — obtain `population`, add LODES jobs (`c000`), normalize counts to

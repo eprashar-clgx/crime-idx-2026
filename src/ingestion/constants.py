@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from crime_blockgroup_mapping.constants import GCS_ROOT
+from ingestion.city_crime.constants import CITY_CRIME_TABLES, SNAPSHOT as CITY_CRIME_SNAPSHOT
 from ingestion.config import raw_gcs_prefix
 from ingestion.roadway.constants import DATASET as ROADWAY_DATASET, TABLES as ROADWAY_TABLES
 from ingestion.transit.constants import TRANSIT_TABLES
@@ -27,8 +28,9 @@ INGEST_SOURCES: dict[str, IngestSource] = {
         publisher="City open-data portals (20 cities)",
         update_frequency="to confirm (per portal)",
         gcs_prefix=raw_gcs_prefix("city_crime"),
-        tables=(),
+        tables=CITY_CRIME_TABLES,
         issue=26,
+        snapshot=CITY_CRIME_SNAPSHOT,
     ),
     "transit": IngestSource(
         name="transit",

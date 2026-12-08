@@ -97,6 +97,14 @@ Table ids are registered in `ingestion.constants.INGEST_SOURCES`.
 | `roadway.hpms_2024` | `ingestion.roadway` | `roadway.hpms.load_county_hpms` | The 37 HPMS county pulls, plus `state_fips`, `state_usps`, `county_fips`, `geometry`. HPMS ramps pulled by bbox appear under several counties. |
 | `transit.gtfs_{stops,routes,trips,stop_times,calendar,calendar_dates,frequencies}` | `ingestion.transit` | `transit.feeds.read_feed_bq` | One row per row of that GTFS file, per feed, as published: every GTFS column `STRING`, empty fields NULL, nothing trimmed or typed (cleaning is SQL, #33). Adds `city`, `feed_id`, `feed_snapshot` (the zip's date stamp) and `file_row` (0-based row in the file). Columns are the union across feeds. Clustered by `city, feed_id`. A feed shared by two cities (BART: `san_francisco`, `oakland`) is loaded once per city. |
 | `transit.gtfs_files` | `ingestion.transit` | `transit.feeds.read_feed_bq` | One row per GTFS file loaded: `city`, `feed_id`, `feed_snapshot`, `gcs_uri`, `file`, `columns` (that file's own columns, in file order) and `n_rows`. |
+| `crime_incidents.<city>_<year>_<snapshot>` (20, e.g. `chicago_2025_20261208`) | `ingestion.city_crime` | `data_wrangling.dataset.pull_raw_incidents` (Python cleaning until #33) | One row per published row. Every published column as STRING under its original header (`NA`/`NULL`/empty → NULL), plus `source_row` (1-based order in the parsed file) and `geom` (WGS84 `GEOGRAPHY` at full precision, reprojected for Sacramento, Columbus and Dallas; NULL without usable coordinates). `<year>` is the year with the most rows (2025 for 14 cities; Columbus/Milwaukee 2024, Jacksonville/Detroit/Baltimore 2023, Denver 2022 are multi-year feeds). The table description reconciles its row count with the file. |
+| `crime_incidents.city_config` | `ingestion.city_crime` (from `CITIES`) | — (for #33) | One row per city: year window, date and offence columns, de-duplication keys, split delimiter, refine column, coordinate columns and CRS, `property_only`, raw table id. Column names are the raw tables' headers. |
+| `crime_incidents.city_code_map` | `ingestion.city_crime` (from `CITIES`) | — (for #33) | City × raw offence code → crime category (`crime_type_mapping`). |
+| `crime_incidents.city_refine_patterns` | `ingestion.city_crime` (from `CITIES`) | — (for #33) | City × raw code: case-insensitive regex the refine column must match to keep the category (Oakland); RE2-checked on load. |
+| `crime_incidents.city_drop_points` | `ingestion.city_crime` (from `CITIES`) | — (for #33) | City × point: geocoder placeholder coordinates to discard (Milwaukee), in the source CRS. |
+
+`crime_incidents.seattle_2008_20260408` and `crime_incidents.prince_georges_county_202307_20260408`
+are owned by someone else; `ingestion.city_crime` never writes them.
 
 ## Interim (`data/interim`) — shared derived caches
 
@@ -108,7 +116,8 @@ Table ids are registered in `ingestion.constants.INGEST_SOURCES`.
 | Roadway BG features | `interim/sources/roadway.parquet` | `regression_modelling.data_wrangling.roadway.build_all_roadway` | `features.assemble_features` (`roadway` FeatureSource, `backend="file"`) | TIGER/HPMS BG roadway predictors for the 20 model cities. Built out-of-band from BigQuery `roadway`; see `docs/features/roadway_plan.md`. |
 | Roadway county caches | `interim/roadway/{tiger,tiger_junctions,tiger_edge_ends,hpms}/*.parquet` | `roadway.tiger` / `roadway.hpms` readers | `roadway.build.build_roadway` | Per-county pulls of the BigQuery `roadway` tables (`refresh=False` reuses them). Kept as an offline backup and for comparison; feature logic is moving to SQL. |
 | BG predictor matrix | `interim/features/bg_predictors.parquet` | `features.assemble_features` | `data_wrangling.dataset.build_model_table` | National BG feature spine ⋈ all registry sources |
-| BG crime target | `interim/bg_crime/{city}.parquet` | `data_wrangling.dataset.build_bg_crime` | `regression_modelling`, `carrier_eval` | BG-level counts + rates + population per city |
+| City crime incidents | `interim/crime_incidents/{city}.parquet` | `data_wrangling.dataset.pull_raw_incidents` | `data_wrangling.dataset.build_bg_crime` | The city's raw `crime_incidents` table (without `geom`), in file order |
+| BG crime target | `interim/bg_crime/{city}.parquet` | `data_wrangling.dataset.build_bg_crime` | `regression_modelling`, `carrier_eval` | BG-level counts + rates + population per city, built from the raw `crime_incidents` tables |
 
 ## Processed (`data/processed`) — experiment tables
 
