@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from crime_blockgroup_mapping.constants import GCS_ROOT
 from ingestion.config import raw_gcs_prefix
+from ingestion.roadway.constants import DATASET as ROADWAY_DATASET, TABLES as ROADWAY_TABLES
 
 BQ_LOCATION = "US"  # location of the project's existing datasets
 
@@ -41,8 +42,9 @@ INGEST_SOURCES: dict[str, IngestSource] = {
         publisher="US Census Bureau (TIGER/Line) and FHWA (HPMS)",
         update_frequency="to confirm (annual releases)",
         gcs_prefix=raw_gcs_prefix("roadway"),
-        tables=(),
+        tables=tuple(f"{ROADWAY_DATASET}.{t}" for t in ROADWAY_TABLES),
         issue=28,
+        snapshot="2026-10-02",
     ),
     "location_inc": IngestSource(
         name="location_inc",

@@ -37,8 +37,9 @@ def ensure_dataset(dataset: str, description: str | None = None) -> None:
 def to_bq_frame(df: pd.DataFrame) -> tuple[pd.DataFrame, list[bigquery.SchemaField]]:
     """Prepare a (Geo)DataFrame for loading.
 
-    A GeoDataFrame's active geometry is reprojected to EPSG:4326 and written as WKT, with
-    a ``GEOGRAPHY`` schema field. Other columns keep BigQuery's type inference.
+    A GeoDataFrame's active geometry is reprojected to EPSG:4326 and written as WKT at full
+    precision (shapely's default rounds to 6 decimals, ~0.1 m), with a ``GEOGRAPHY``
+    schema field. Other columns keep BigQuery's type inference.
     """
     if not isinstance(df, gpd.GeoDataFrame):
         return df, []
@@ -46,7 +47,7 @@ def to_bq_frame(df: pd.DataFrame) -> tuple[pd.DataFrame, list[bigquery.SchemaFie
         raise ValueError("GeoDataFrame has no CRS; set it before loading")
     geo_col = df.geometry.name
     gdf = df.to_crs(epsg=4326) if df.crs.to_epsg() != 4326 else df
-    wkt = gdf.geometry.to_wkt().where(gdf.geometry.notna() & ~gdf.geometry.is_empty, None)
+    wkt = gdf.geometry.to_wkt(rounding_precision=-1).where(gdf.geometry.notna() & ~gdf.geometry.is_empty, None)
     frame = pd.DataFrame(gdf.drop(columns=geo_col)).assign(**{geo_col: wkt})
     return frame, [bigquery.SchemaField(geo_col, "GEOGRAPHY")]
 

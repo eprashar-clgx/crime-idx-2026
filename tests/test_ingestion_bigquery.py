@@ -21,6 +21,13 @@ def test_geodataframe_is_reprojected_to_wgs84_wkt_geography():
     assert frame["id"].tolist() == [1, 2]
 
 
+def test_wkt_keeps_full_coordinate_precision():
+    gdf = gpd.GeoDataFrame(geometry=[Point(-122.123456789012, 37.987654321098)], crs="EPSG:4326")
+    frame, _ = to_bq_frame(gdf)
+    pt = wkt.loads(frame.loc[0, "geometry"])
+    assert (pt.x, pt.y) == (-122.123456789012, 37.987654321098)
+
+
 def test_geodataframe_without_crs_is_rejected():
     with pytest.raises(ValueError, match="no CRS"):
         to_bq_frame(gpd.GeoDataFrame(geometry=[Point(0, 0)]))
