@@ -133,7 +133,7 @@ if (( launch )); then
     run exec copilot --resume "$branch"
   else
     (( dry )) || [[ -z "$marker" ]] || touch "$marker"
-    run exec copilot --name "$branch" -i "Pick up issue #$n using the issue-workflow skill. This session is already in its worktree on branch $branch. Read the issue (gh issue view $n) and its Context brief, and open only the files the brief lists. Then reply with: (1) the goal in two or three lines, (2) a numbered action plan, (3) anything in the brief that is missing, stale or contradicts the code, and (4) open questions. Do not edit files until I approve the plan."
+    run exec copilot --name "$branch" -i "Pick up issue #$n using the issue-workflow skill. This session is already in its worktree on branch $branch. Read the issue (gh issue view $n) and its Context brief, and open only the files the brief lists. Then reply with: (1) the goal in two or three lines, (2) a numbered action plan, (3) anything in the brief that is missing, stale or contradicts the code, and (4) open questions. Before showing me, send that draft for orchestrator review as the skill's 'Orchestrator review' section describes, then present the original proposal, the orchestrator's comments, the modified proposal and why it changed. Do not edit files until I approve the plan."
   fi
 else
   echo "Next: cd $wt && copilot --name $branch"

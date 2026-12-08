@@ -26,6 +26,10 @@ Read before non-trivial work:
   The root checkout stays on `main` for planning.
 - Issues carry a `### Context` brief for the session that picks them up. Read it first and
   open only the files it lists.
+- **Orchestrator review (ADR 0017):** before asking the user about a kickoff plan, a decision or a
+  PR, an issue session sends its proposal to the `orchestrator` session and waits up to 2 minutes for a reply.
+  It then shows the user the original proposal, the orchestrator's comments, the modified proposal and why it changed.
+  See the skill's "Orchestrator review" section.
 - Log new follow-ups as issues (`gh issue create`). Don't leave them only in chat or in session todos.
 - Vocabulary: follow the `domain-glossary` skill. Lint changed docs and notebooks with
   `python3 .github/skills/domain-glossary/lint_glossary.py <paths>`.
