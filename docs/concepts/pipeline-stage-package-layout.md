@@ -1,6 +1,6 @@
 # Organising `src/` by pipeline stage
 
-- **Status:** Open · **Last updated:** 2026-12-07 · **Issues:** #29, #30
+- **Status:** Open · **Last updated:** 2026-12-08 · **Issues:** #29, #30
 
 ## Question
 
@@ -46,9 +46,11 @@ points.
 
 ## Current answer
 
-Option A, with the ingestion layer (ADR 0014). We will revisit this when #29's target
-diagram exists and the scope of the SQL feature-engineering issue is known. Option C looks
-the most likely next step.
+Option A, with the ingestion layer (ADR 0014). #29's target diagram now exists
+([`end_to_end_pipeline.md`](../end_to_end_pipeline.md)); its handoff surface is ingestion,
+feature SQL (ADR 0015, #33), and training and scoring entry points, which matches Option C.
+Feature SQL will live in a top-level `src/features/` package (user decision for #33;
+#46 scaffolds it and records the decision).
 
 ## Decision link
 
@@ -57,6 +59,7 @@ No decision yet on the wider layout.
 
 ## Open points
 
-- Which code exactly does SDAP take over, and in which language? (#13, #29)
+- Which code exactly does SDAP take over? The language per step is in
+  [`end_to_end_pipeline.md`](../end_to_end_pipeline.md#language-per-step); effort is in #13.
 - Where do training and prediction entry points live for a scheduled run? (ADR 0009, which
-  is set to Revisit)
+  is set to Revisit; listed as a gap in `end_to_end_pipeline.md`)

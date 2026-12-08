@@ -26,7 +26,7 @@ INGEST_SOURCES: dict[str, IngestSource] = {
     "city_crime": IngestSource(
         name="city_crime",
         publisher="City open-data portals (20 cities)",
-        update_frequency="to confirm (per portal)",
+        update_frequency="per portal: mostly daily or weekly; some monthly or annual (docs/end_to_end_pipeline.md)",
         gcs_prefix=raw_gcs_prefix("city_crime"),
         tables=CITY_CRIME_TABLES,
         issue=26,
@@ -35,7 +35,7 @@ INGEST_SOURCES: dict[str, IngestSource] = {
     "transit": IngestSource(
         name="transit",
         publisher="Transit agencies, via the Mobility Database (GTFS)",
-        update_frequency="to confirm (per feed)",
+        update_frequency="Mobility Database checks feeds daily; agencies publish on service changes",
         gcs_prefix=raw_gcs_prefix("transit"),
         tables=TRANSIT_TABLES,
         issue=27,
@@ -44,7 +44,7 @@ INGEST_SOURCES: dict[str, IngestSource] = {
     "roadway": IngestSource(
         name="roadway",
         publisher="US Census Bureau (TIGER/Line) and FHWA (HPMS)",
-        update_frequency="to confirm (annual releases)",
+        update_frequency="annual (TIGER vintage Y in Sep-Nov of Y; HPMS year Y published in Y+1)",
         gcs_prefix=raw_gcs_prefix("roadway"),
         tables=tuple(f"{ROADWAY_DATASET}.{t}" for t in ROADWAY_TABLES),
         issue=28,
@@ -53,7 +53,7 @@ INGEST_SOURCES: dict[str, IngestSource] = {
     "location_inc": IngestSource(
         name="location_inc",
         publisher="Location Inc (derived from ACS, Census and POI data)",
-        update_frequency="to confirm",
+        update_frequency="to confirm (upstream ACS 5-year: annual, December)",
         gcs_prefix=GCS_ROOT,
         tables=(),
         issue=21,
@@ -61,7 +61,7 @@ INGEST_SOURCES: dict[str, IngestSource] = {
     "fbi_ucr": IngestSource(
         name="fbi_ucr",
         publisher="FBI Uniform Crime Reporting (UCR)",
-        update_frequency="to confirm (annual)",
+        update_frequency="FBI: annual, August of Y+1; Location Inc cycle to confirm",
         gcs_prefix=f"{GCS_ROOT}/crime/2025",
         tables=(),
         issue=22,

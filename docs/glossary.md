@@ -13,6 +13,11 @@ code, docs, decks and discussion.
 
 ## Data sources
 
+- **pipeline stage** — one of the six steps every source passes through on its way to a
+  customer-facing score: source, ingestion, feature engineering, model training,
+  prediction, outputs.
+  *In code:* the stage table in `docs/end_to_end_pipeline.md`.
+
 - **ingestion** — copying a source's files as published into our storage (GCS) and then
   into BigQuery tables, so everything downstream reads from one place. Ingestion does not
   build features.
@@ -240,6 +245,10 @@ In-ecosystem data in BigQuery: CoreLogic property records and business listings.
   survive across sessions without refitting.
   *In code:* `regression_modelling/logging/experiments.py`;
   `data/interim/experiments/`.
+- **final fit** — the single model trained on every eligible block group in the target
+  pool, after LOCO has measured how well the approach works. It is the model that scores
+  nationally. It doesn't exist yet; LOCO fits one model per held-out city (ADR 0009).
+  *In code:* none yet (gap in `docs/end_to_end_pipeline.md`).
 
 ## Evaluation (metrics)
 
@@ -331,6 +340,10 @@ ADR 0007).
   produced by a display transform (interpolation, national indexing, cap) that assumes
   the model's predictions already carry each city's level (ADR 0007).
   *In code:* outside this repo.
+- **model artifact** — the saved final fit plus everything needed to score again without
+  refitting: the predictor list, values fitted on training data (e.g. the `_logc`
+  centring mean) and the source snapshots used. It doesn't exist yet (ADR 0009).
+  *In code:* none yet.
 
 ## Compliance
 
