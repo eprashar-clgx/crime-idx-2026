@@ -66,7 +66,8 @@ The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It
 ## 3. Work
 
 - **Start from the brief.** Read the issue (`gh issue view <N>`) and its Context section first, then open only the files and line ranges it lists.
-- **Kick off with a plan, then wait.** Before editing anything, reply with the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Start work only after the user approves; resolve open questions before writing code. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/glossary.md`, `docs/architecture.md` and `docs/decisions/README.md` first.
+- **Kick off with a plan, then wait.** Before editing anything, draft the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Send the draft for [orchestrator review](#orchestrator-review), then present it to the user. Start work only after the user approves; resolve open questions before writing code.
+- **Decisions and options go through review too.** Before asking the user to choose between options or settle a design question, send the findings and your recommendation for orchestrator review. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/glossary.md`, `docs/architecture.md` and `docs/decisions/README.md` first.
 - Follow `.github/copilot-instructions.md`: domain rules, module boundaries (ADR 0008), notebooks as drivers, predictor sets by name.
 - Use the vocabulary in `docs/glossary.md`; add new terms there (see the `domain-glossary` skill) and lint changed files before opening the PR.
 - **A decision made during the issue gets its own numbered record** in `docs/decisions/` (full or lightweight form, see `docs/decisions/README.md`) and a row in the log there. Changing an existing decision means a new record that supersedes it, or a dated amendment; don't rewrite history.
@@ -74,6 +75,51 @@ The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It
 - Update `docs/architecture.md` in the same branch when a module or its boundaries change.
 - Name doc files after their content (e.g. `loco-vs-spatial-block-cv.md`), never generic names such as `CONTEXT`, `notes` or `misc`.
 - Commit in small logical steps; end messages with `Refs #<N>` and the `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` trailer.
+
+## Orchestrator review
+
+The **orchestrator** is the planning session in the root checkout, named `orchestrator`. It wrote the briefs and sees every open issue. An issue's session checks its proposals with the orchestrator before asking the user, so cross-issue conflicts, stale briefs and rule breaches are caught first (ADR 0017).
+
+**Checkpoints:** the kickoff plan (§3), any decision or options question (§3), and the pre-PR summary (§4).
+
+**Mechanism:** Copilot CLI peer-session tools (`list_sessions`, `send_session_message`). The user enables them with `/settings sessionManagementTools.enabled on`.
+
+**Issue session:**
+
+1. Find the session named `orchestrator` with `list_sessions`. If the tools are missing or there is no such session, skip to step 4 and say "orchestrator review skipped: not available".
+2. Send one message:
+
+   ```text
+   [review-request #<N> <kickoff|decision|pre-pr>] from <N>-<slug>
+   Proposal: <the plan, recommendation or PR summary, as you would show the user>
+   Evidence: <files and lines read, commands run, results>
+   Questions for the user: <list, or none>
+   ```
+
+3. Wait up to **2 minutes** for a `[review-reply #<N>]` message. End the turn with a one-line status ("sent to orchestrator, waiting up to 2 min"). If you can schedule a prompt, schedule one for 2 minutes later and cancel it when the reply arrives. If you wake with no reply, go to step 4 and say "orchestrator review timed out".
+4. Ask the user with these headings:
+   - **Original proposal**: what you sent.
+   - **Orchestrator comments**: the reply verbatim, or why the review was skipped.
+   - **Modified proposal**: the version after the comments, or "unchanged".
+   - **Why it changed**: one line per change. If you rejected a comment, say why.
+
+   The user decides. The orchestrator's comments are advice, not approval.
+
+**Orchestrator:** reply within 2 minutes, in one message:
+
+```text
+[review-reply #<N>] verdict: <ok | amend | block>
+1. <comment: what to change and why, with file:line or issue #>
+```
+
+Check:
+- the issue's brief and "Done when";
+- decisions in `docs/decisions/`;
+- domain rules (no jobs predictors, protected attributes or ODbL data);
+- the vocabulary in `docs/glossary.md`;
+- other open issues or PRs that touch the same files or tables.
+
+Use `block` only for rule breaches or conflicts with other work. If the reply corrects the brief, edit the issue too (step 0).
 
 ## 4. Pull request
 
@@ -89,6 +135,8 @@ Then check three things, and tick them (or mark n/a) in the PR template:
 - **Decision:** was anything decided? It has a numbered record in `docs/decisions/` and a row in the log.
 - **Glossary:** did a new term, predictor, metric or source appear? It's defined in `docs/glossary.md`.
 - **Concept:** did the work reopen or settle a question in `docs/concepts/`? That doc's "Current answer" and "Open points" are up to date.
+
+Send the PR summary (what changed, validation results, the three checks above, follow-ups) for [orchestrator review](#orchestrator-review) before showing it to the user and opening the PR.
 
 Re-execute a notebook only if its code or upstream logic changed. LOCO notebooks are slow (`02` ~8 min, `05` ~18 min); don't re-run them for markdown-only edits.
 

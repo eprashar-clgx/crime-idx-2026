@@ -1,6 +1,6 @@
 # ADR 0012 — Issue → worktree → PR → squash-merge workflow
 
-- **Status:** Accepted · **Date:** 2026-11-17 · **Issue:** #10 (PR #12)
+- **Status:** Accepted (amended by [ADR 0017](0017-orchestrator-review-before-asking-user.md): orchestrator review) · **Date:** 2026-11-17 · **Issue:** #10 (PR #12)
 
 **Decision:** Every change goes GitHub issue → its own branch and git worktree
 (`bin/start-issue N`) with its own Copilot session → PR → squash merge into `main`; never
