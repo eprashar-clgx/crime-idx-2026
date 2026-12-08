@@ -1,4 +1,4 @@
-"""City crime incident files → BigQuery ``crime_incidents`` (issue #26, decision 0015).
+"""City crime incident files → BigQuery ``crime_incidents`` (issue #26, ADRs 0015 and 0019).
 
 ``load`` writes one raw table per city (published columns as STRING, plus ``source_row``
 and a WGS84 ``geom``) and the city config tables that the SQL cleaning reads. Readers

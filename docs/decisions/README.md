@@ -38,6 +38,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0016](0016-roadway-bigquery-raw-and-analysis-tables.md) | Roadway data in BigQuery: raw tables plus SQL-built analysis tables | Accepted | 2026-12-08 | — | #28 |
 | [0017](0017-orchestrator-review-before-asking-user.md) | Orchestrator review before an issue session asks the user (amends 0012) | Accepted | 2026-12-08 | — | #37 |
 | [0018](0018-transit-gtfs-bigquery-tables.md) | GTFS feeds in BigQuery: raw `transit.gtfs_*` tables, one copy per city (amends 0002) | Accepted | 2026-12-08 | — | #27 |
+| [0019](0019-city-crime-bigquery-layout.md) | City crime in BigQuery: raw tables, config tables and naming | Accepted | 2026-12-08 | — | #26 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
 separate record.
