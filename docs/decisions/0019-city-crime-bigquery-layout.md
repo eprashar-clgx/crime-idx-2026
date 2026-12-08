@@ -32,10 +32,13 @@ The facts that shaped the layout:
 **Raw tables, one per city:** `crime_incidents.<city>_<year>_<snapshot>`.
 - `<city>` is the `CITIES` key; `<year>` is the year of `date_col` with the most rows. The
   loader warns when it isn't 2025, which flags multi-year feeds.
-- `<snapshot>` is `INGEST_SOURCES["city_crime"].snapshot` (YYYYMMDD), one date for the whole
-  load. A rerun with the same snapshot replaces the same tables (`WRITE_TRUNCATE`); new
-  files mean a new snapshot and new tables. The registry lists every table id, and the
-  loader refuses to write a name that isn't registered.
+- `<snapshot>` is `ingestion.city_crime.constants.SNAPSHOT` (YYYYMMDD), one date for the
+  whole load. A rerun with the same snapshot replaces the same tables (`WRITE_TRUNCATE`);
+  new files mean a new snapshot and new tables. `constants.py` registers each city's year
+  (`RAW_YEARS`) and table name (`RAW_TABLES`), which feed `INGEST_SOURCES["city_crime"]`
+  the way the roadway and transit entries are built. The loader recomputes the busiest
+  year and refuses to load if the name no longer matches. Readers take ids from
+  `RAW_TABLES`.
 - Columns: every published column as STRING under its original header, parsed as
   `load_crime_data` parses it (`NA`/`NULL`/empty → NULL), plus:
   - `source_row` — 1-based row order in the parsed file;
@@ -50,8 +53,15 @@ truth): `city_config`, `city_code_map`, `city_refine_patterns` (RE2-checked on l
 `city_drop_points`. Column-name fields hold the raw tables' published headers, so SQL can
 use them directly.
 
-**Full-precision geometry for every loader:** `ingestion.bigquery.to_bq_frame` writes WKT
-with `rounding_precision=-1`.
+**Full-precision geometry** comes from `ingestion.bigquery.to_bq_frame`, which writes WKT with
+`rounding_precision=-1` (landed with ADR 0016).
+
+**Datum: the convention of ADR 0016.** `geom` is what `load_crime_data` builds today. For
+Sacramento (EPSG:2226) and Dallas (EPSG:2276) that is a NAD83 state plane converted to
+EPSG:4326 by pyproj, which is a null datum shift (checked: `to_crs(4326)` and
+`to_crs(4269)` agree exactly). So `geom` carries NAD83 values tagged as WGS84, like raw TIGER
+and the BG polygons. Columbus (EPSG:3857) and the lon/lat feeds are stored as published.
+No real datum transform is applied anywhere, and #33 must keep it that way.
 
 **Interim reader:** `regression_modelling.data_wrangling.dataset.pull_raw_incidents` reads
 the raw table (minus `geom`) with `ingestion.bigquery.client()`, sorts by `source_row`, and
