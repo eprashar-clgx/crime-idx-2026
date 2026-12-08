@@ -1,8 +1,9 @@
-"""Read GTFS feed zip(s) into a per-stop feature table.
+"""Read GTFS feeds from BigQuery (``transit.gtfs_*``) into a per-stop feature table.
 
 Per-stop features drive H2 (overnight/24-7 service) and the transit-supply context
-variables. `gtfs-kit` is imported lazily so this module imports without the dependency
-installed.
+variables. The raw tables are loaded by ``ingestion.transit`` (#27); each feed is rebuilt
+as a gtfs-kit ``Feed`` here and the feature code below runs on it unchanged until it is
+ported to SQL (ADR 0015, #33).
 
 GTFS gotchas handled here (see docs/features/transit_eda_plan.md §2):
   1. `stop_times` departure/arrival times can exceed 24:00:00 (e.g. 25:30:00 = 1:30am
@@ -20,13 +21,18 @@ GTFS gotchas handled here (see docs/features/transit_eda_plan.md §2):
 from __future__ import annotations
 
 import datetime as _dt
+import tempfile
+from pathlib import Path
+
 import pandas as pd
 import gtfs_kit as gk
 import numpy as np
 from scipy.spatial import cKDTree
 
-from regression_modelling.config import transit_feed_zip, transit_stops_parquet
+from ingestion.constants import table_ids
+from regression_modelling.config import transit_stops_parquet
 from regression_modelling.constants import TRANSIT_FEEDS, TRANSIT_REPRESENTATIVE_DATE
+from regression_modelling.data_wrangling.sources import run_bq_pull
 
 # Overnight exposure window (local service time), inclusive start / exclusive end.
 OVERNIGHT_START_H = 0
@@ -153,8 +159,46 @@ def _clean_feed_ids(feed):
     return feed
 
 
-def read_stop_features(zip_path, service_date: str | None = None) -> pd.DataFrame:
-    """Per-stop features for one GTFS zip on a representative service date.
+def _transit_table(name: str) -> str:
+    """``gtfs_stops`` → ``transit.gtfs_stops``, from the ``INGEST_SOURCES`` registry."""
+    return next(t for t in table_ids("transit") if t.split(".")[-1] == name)
+
+
+def feed_from_tables(tables: dict[str, pd.DataFrame]) -> gk.Feed:
+    """Build a gtfs-kit ``Feed`` from raw all-string GTFS tables (``file`` → frame).
+
+    The tables are written back to GTFS text files and read with ``gk.read_feed``, so
+    gtfs-kit's own NA handling and column types apply exactly as they did to the zip.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        for file, df in tables.items():
+            df.to_csv(Path(tmp) / f"{file}.txt", index=False)
+        return gk.read_feed(tmp, dist_units="km")
+
+
+def read_feed_bq(city: str, feed_id: str) -> tuple[gk.Feed, str]:
+    """One feed rebuilt from ``transit.gtfs_*``; returns the feed and its label.
+
+    ``transit.gtfs_files`` gives each file's own columns (the combined tables hold every
+    feed's columns); rows come back in file order (``file_row``).
+    """
+    files = run_bq_pull("transit_gtfs_files", table=_transit_table("gtfs_files"),
+                        city=city, feed_id=feed_id)
+    if files.empty:
+        raise KeyError(f"feed {feed_id} for {city!r} is not in BigQuery; "
+                       "run `python -m ingestion.transit`")
+    tables = {
+        row.file: run_bq_pull("transit_gtfs", table=_transit_table(f"gtfs_{row.file}"),
+                              columns=", ".join(f"`{c}`" for c in row.columns),
+                              city=city, feed_id=feed_id)
+        for row in files.itertuples()
+    }
+    return feed_from_tables(tables), f"{feed_id}-{files['feed_snapshot'].iloc[0]}"
+
+
+def read_stop_features(feed: gk.Feed, label: str,
+                       service_date: str | None = None) -> pd.DataFrame:
+    """Per-stop features for one GTFS feed on a representative service date.
 
     Returns one row per boardable stop (or parent station) with:
         stop_id, stop_lat, stop_lon,
@@ -166,9 +210,7 @@ def read_stop_features(zip_path, service_date: str | None = None) -> pd.DataFram
     (gotcha 1). Child platforms are collapsed onto ``parent_station`` (gotcha 2) and
     only boardable stops are kept (gotcha 3).
     """
-    
-
-    feed = _clean_feed_ids(gk.read_feed(str(zip_path), dist_units="km"))
+    feed = _clean_feed_ids(feed)
     date = _resolve_service_date(feed, service_date)
 
     ss = feed.compute_stop_stats([date]).copy()
@@ -205,7 +247,7 @@ def read_stop_features(zip_path, service_date: str | None = None) -> pd.DataFram
     df = df.dropna(subset=["stop_lat", "stop_lon"])
     df["service_date"] = date
     print(
-        f"  {getattr(zip_path, 'name', zip_path)}: date={date} "
+        f"  {label}: date={date} "
         f"stops={len(df)} overnight={int(df['overnight_flag'].sum())}"
     )
     return df.reset_index(drop=True)
@@ -247,14 +289,35 @@ def _collapse_parent_stations(df: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([singles, collapsed], ignore_index=True)
 
 
-def load_city_stops(city: str, refresh: bool = False) -> pd.DataFrame:
-    """Per-stop feature table for a city, unioning all its feeds (e.g. SF = Muni + BART).
+def build_city_stops(city: str) -> pd.DataFrame:
+    """Per-stop feature table for a city from BigQuery, unioning all its feeds (no cache).
 
-    Reads each feed in ``TRANSIT_FEEDS[city]`` via ``read_stop_features``, tags the
+    Reads each feed in ``TRANSIT_FEEDS[city]`` from ``transit.gtfs_*``, tags the
     operating ``agency``, concatenates, and dedups physically shared stations across
     operators by proximity (``SHARED_STATION_M``) so they are not double-counted.
-    Caches to ``data/interim/transit/stops/{city}.parquet`` (the pipeline ``refresh``
-    pattern). ``route_types`` is stored as a sorted list for parquet round-tripping.
+    """
+    feeds = TRANSIT_FEEDS.get(city)
+    if not feeds:
+        raise KeyError(f"no transit feeds registered for city {city!r}")
+
+    print(f"transit[{city}]: reading {len(feeds)} feed(s) from BigQuery")
+    frames = []
+    for feed in feeds:
+        part = read_stop_features(*read_feed_bq(city, feed.feed_id))
+        part.insert(0, "agency", feed.agency)
+        frames.append(part)
+    stops = pd.concat(frames, ignore_index=True)
+
+    if len(feeds) > 1:
+        stops = _dedup_shared_stations(stops)
+    return stops
+
+
+def load_city_stops(city: str, refresh: bool = False) -> pd.DataFrame:
+    """``build_city_stops``, cached to ``data/interim/transit/stops/{city}.parquet``.
+
+    The pipeline ``refresh`` pattern: the cache is read unless ``refresh=True``.
+    ``route_types`` is stored as a sorted list for parquet round-tripping.
     """
     cache = transit_stops_parquet(city)
     if cache.exists() and not refresh:
@@ -264,22 +327,7 @@ def load_city_stops(city: str, refresh: bool = False) -> pd.DataFrame:
         )
         return out
 
-    feeds = TRANSIT_FEEDS.get(city)
-    if not feeds:
-        raise KeyError(f"no transit feeds registered for city {city!r}")
-
-    print(f"transit[{city}]: reading {len(feeds)} feed(s)")
-    frames = []
-    for feed in feeds:
-        zip_path = transit_feed_zip(city, feed.feed_id)
-        part = read_stop_features(zip_path)
-        part.insert(0, "agency", feed.agency)
-        frames.append(part)
-    stops = pd.concat(frames, ignore_index=True)
-
-    if len(feeds) > 1:
-        stops = _dedup_shared_stations(stops)
-
+    stops = build_city_stops(city)
     out = stops.copy()
     out["route_types"] = out["route_types"].map(lambda s: sorted(int(v) for v in s))
     cache.parent.mkdir(parents=True, exist_ok=True)
