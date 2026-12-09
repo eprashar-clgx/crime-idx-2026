@@ -32,6 +32,7 @@ src/
     bigquery.py                    # shared client + rerunnable loads (WGS84 GEOGRAPHY)
     <source>/                      # one per source: load.py (python -m ingestion.<source>), download.py,
                                    #   sql/ (tables derived from the raw tables, e.g. roadway analysis tables)
+                                   #   sources: city_crime, transit, roadway, boundaries (BG + place polygons)
   features/                        # LAYER: feature SQL -> BigQuery crime_features (ADR 0015, 0021)
     constants.py                   # FEATURE_FAMILIES registry (depends_on), SQL_DEFAULTS placeholders
     runner.py · __main__.py        # python -m features <family>: run NN_<step>.sql in order

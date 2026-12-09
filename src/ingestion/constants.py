@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from crime_blockgroup_mapping.constants import GCS_ROOT
+from ingestion.boundaries.constants import BOUNDARIES_TABLES
 from ingestion.city_crime.constants import CITY_CRIME_TABLES, SNAPSHOT as CITY_CRIME_SNAPSHOT
 from ingestion.config import raw_gcs_prefix
 from ingestion.roadway.constants import DATASET as ROADWAY_DATASET, TABLES as ROADWAY_TABLES
@@ -49,6 +50,15 @@ INGEST_SOURCES: dict[str, IngestSource] = {
         tables=tuple(f"{ROADWAY_DATASET}.{t}" for t in ROADWAY_TABLES),
         issue=28,
         snapshot="2026-10-02",
+    ),
+    "boundaries": IngestSource(
+        name="boundaries",
+        publisher="US Census Bureau (cartographic boundary files, 1:500k)",
+        update_frequency="annual (vintage Y published in the first half of Y+1)",
+        gcs_prefix=raw_gcs_prefix("boundaries"),
+        tables=BOUNDARIES_TABLES,
+        issue=45,
+        snapshot="2026-10-02",  # GCS copy; Census build dates are in the table descriptions
     ),
     "location_inc": IngestSource(
         name="location_inc",
