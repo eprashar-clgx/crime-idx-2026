@@ -31,7 +31,7 @@ Last checked against `main` at `f48b0bc` (2026-12-08).
 
 After the remaining BigQuery loads (#21, #22, #43, #45) and the SQL port (#33, ADR 0015). Every
 lane runs: GCS → BigQuery raw tables → SQL features. Feature SQL lives in a top-level
-`src/features/` package writing to the `crime_features` dataset (#46); the per-family
+`src/features/` package writing to the `crime_features` dataset (#46, ADR 0021); the per-family
 ports are #47 (transit), #48 (roadway), #49 (crime counts) and #50 (crime target). Python remains only where ADR 0015
 allows it (see [Language per step](#language-per-step)). Stages 4–6 are drawn as they must
 exist, but how they run is still open (see [Open choices](#open-choices-for-stages-4-6)).

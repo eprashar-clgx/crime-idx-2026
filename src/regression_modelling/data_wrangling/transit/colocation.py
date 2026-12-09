@@ -1,5 +1,8 @@
 """Stop <-> facility co-location (H1) and the H3 interaction, plus BG-aggregation helpers.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/transit/` (#47).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 H1: a stop within a short walk of a convenience store / liquor store / ATM is riskier.
 H3: a stop that is BOTH facility-adjacent AND all-night is disproportionately risky.
 

@@ -1,5 +1,8 @@
 """Read GTFS feeds from BigQuery (``transit.gtfs_*``) into a per-stop feature table.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/transit/` (#47).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 Per-stop features drive H2 (overnight/24-7 service) and the transit-supply context
 variables. The raw tables are loaded by ``ingestion.transit`` (#27); each feed is rebuilt
 as a gtfs-kit ``Feed`` here and the feature code below runs on it unchanged until it is

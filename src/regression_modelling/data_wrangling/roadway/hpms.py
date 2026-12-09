@@ -1,5 +1,8 @@
 """Load FHWA HPMS road sections (functional class + AADT) for one county.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/roadway/` (#48).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 HPMS is the federal Highway Performance Monitoring System: state DOTs report every
 Federal-aid road section with its FHWA functional classification (`f_system`) and traffic
 counts (`aadt`). It's the authoritative definition of "arterial" — TIGER's S1200 only covers

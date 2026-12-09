@@ -1,4 +1,8 @@
-"""Pull one county from a `roadway` BigQuery table (loaded by `ingestion.roadway`)."""
+"""Pull one county from a `roadway` BigQuery table (loaded by `ingestion.roadway`).
+
+FROZEN (ADR 0021): being ported to SQL in `src/features/roadway/` (#48).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+"""
 from __future__ import annotations
 
 from collections.abc import Iterable

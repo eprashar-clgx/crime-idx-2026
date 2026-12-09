@@ -19,7 +19,7 @@ and the target state, is in [`docs/end_to_end_pipeline.md`](end_to_end_pipeline.
 
 ```
 src/
-  crime_blockgroup_mapping/        # SHARED foundation (imported by ingestion and both tasks)
+  crime_blockgroup_mapping/        # SHARED foundation (imported by ingestion, features and both tasks)
     config.py        # paths only
     constants.py     # CityConfig + CITIES, crime-code maps, CRIME_CATEGORIES, BQ/GCS ids
     boundaries.py    # city boundary + state block groups + within-city labelling
@@ -32,6 +32,11 @@ src/
     bigquery.py                    # shared client + rerunnable loads (WGS84 GEOGRAPHY)
     <source>/                      # one per source: load.py (python -m ingestion.<source>), download.py,
                                    #   sql/ (tables derived from the raw tables, e.g. roadway analysis tables)
+  features/                        # LAYER: feature SQL -> BigQuery crime_features (ADR 0015, 0021)
+    constants.py                   # FEATURE_FAMILIES registry (depends_on), SQL_DEFAULTS placeholders
+    runner.py · __main__.py        # python -m features <family>: run NN_<step>.sql in order
+    data_diff.py · tables.py       # data diff legacy_<family> vs bg_<family>; table names/readers
+    <family>/NN_<step>.sql         # one folder per feature family (added by the #33 ports)
   regression_modelling/            # TASK: POC crime-risk model rebuild
     config.py · constants.py       # PREDICTOR_COLS, TARGET_CATEGORIES, FEATURE_SOURCES
     data_wrangling/                # BQ/GCS reads, feature assembly, feature-⋈-target join
@@ -62,6 +67,10 @@ data/                # raw -> interim -> processed; catalogued in data/README.md
   aggregation, the target and model-form transforms are BigQuery SQL. Python only parses
   raw files and reprojects at ingestion, fits values stored with the model, and trains
   and predicts. Python feature code is being ported under #33.
+- **One feature-SQL layer** (ADR 0021). Feature SQL lives in `src/features/<family>/`
+  and writes to `crime_features` (`stg_*`, `bg_*`, `legacy_*`). Import order:
+  foundation ← `ingestion` ← `features` ← tasks. Python with an open port issue is
+  **frozen** (marked in each module docstring): don't edit it, change the SQL.
 - **`config.py` = paths only; `constants.py` per module.** Constants, dataclasses,
   and registries never live in a global dumping ground (a single global constants file
   becomes the next `core`).
@@ -149,6 +158,22 @@ tasks import from; replaces the old `core`. The city registry and crime taxonomy
   `extract_national_rates`) shared by both tasks (ADR 0005).
 - **plots** — reusable map/plot helpers used by both tasks.
 - Output: `data/interim/bg_crime/{city}.parquet`, consumed by both tasks.
+- `crime`, `rates` and `scores` are frozen (ADR 0021): their logic is being ported to
+  SQL in `src/features/` (#49, #50).
+
+### features (feature-SQL layer)
+Goal: **build every block-group feature in BigQuery SQL** (ADR 0015, 0021).
+- **Feature families** — one folder each, `features/<family>/NN_<step>.sql`, run in
+  `NN_` order. `FEATURE_FAMILIES` lists each family and the families it reads
+  (`depends_on`).
+- **runner** — `python -m features <family> [--with-deps] [--dry-run]` fills
+  `SQL_DEFAULTS` placeholders (`str.format`; literal braces are `{{ }}`) and runs each
+  step on the shared `ingestion.bigquery` client into `crime_features`.
+- **data_diff** — `write_legacy(family, df)` stores the legacy output (today's Python) as
+  `legacy_<family>`; `diff(family, key, tolerances)` checks `bg_<family>` against it
+  column by column and lists every differing key.
+- Output: `crime_features.bg_<family>`, read by `pull_source` when a `FeatureSource` has
+  `backend="features"`.
 
 ### regression_modelling (POC task)
 Goal: predict block-group crime for cities we have not fit (the POC model rebuild).
@@ -253,6 +278,8 @@ Configuration feeds nearly every stage, so it is not a pipeline node:
   `FeatureSource` dataclass, and the `FEATURE_SOURCES` registry.
 - `ingestion/constants.py` — the `IngestSource` dataclass and the `INGEST_SOURCES`
   registry (publisher, update frequency, GCS prefix, BigQuery tables, snapshot).
+- `features/constants.py` — the `FeatureFamily` dataclass, the `FEATURE_FAMILIES`
+  registry, and the `SQL_DEFAULTS` placeholders every feature SQL step can use.
 
 ## Design vocabulary
 

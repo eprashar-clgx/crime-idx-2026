@@ -1,5 +1,8 @@
 """Build the BG-level transit feature table: stops -> sjoin to geoid -> aggregate.
 
+FROZEN (ADR 0021): being ported to SQL in `src/features/transit/` (#47).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+
 `build_transit(city)` materializes a per-city contribution; `build_all_transit()` stacks
 all POC cities into data/interim/sources/transit.parquet — the parquet the `transit`
 FeatureSource (backend="file") reads via `pull_source`. Building is out-of-band: nothing

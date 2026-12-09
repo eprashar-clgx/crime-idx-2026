@@ -1,6 +1,6 @@
 # Organising `src/` by pipeline stage
 
-- **Status:** Open · **Last updated:** 2026-12-08 · **Issues:** #29, #30
+- **Status:** Answered (Option C, ADR 0021) · **Last updated:** 2026-12-08 · **Issues:** #29, #30, #46
 
 ## Question
 
@@ -46,16 +46,17 @@ points.
 
 ## Current answer
 
-Option A, with the ingestion layer (ADR 0014). #29's target diagram now exists
-([`end_to_end_pipeline.md`](../end_to_end_pipeline.md)); its handoff surface is ingestion,
-feature SQL (ADR 0015, #33), and training and scoring entry points, which matches Option C.
-Feature SQL will live in a top-level `src/features/` package (user decision for #33;
-#46 scaffolds it and records the decision).
+**Option C, chosen** ([ADR 0021](../decisions/0021-feature-sql-package-and-crime-features-dataset.md)).
+The research code stays where it is. #29's target diagram
+([`end_to_end_pipeline.md`](../end_to_end_pipeline.md)) puts the handoff surface at
+ingestion (ADR 0014), feature SQL (ADR 0015) and training and scoring entry points. Feature
+SQL lives in a top-level `src/features/` package (`features/<family>/NN_<step>.sql` plus a
+runner) writing to the `crime_features` dataset, set up by #46. No wider rename (Option B).
 
 ## Decision link
 
-[ADR 0014](../decisions/0014-ingestion-package-for-source-loaders.md) (ingestion only).
-No decision yet on the wider layout.
+[ADR 0014](../decisions/0014-ingestion-package-for-source-loaders.md) (ingestion);
+[ADR 0021](../decisions/0021-feature-sql-package-and-crime-features-dataset.md) (feature SQL).
 
 ## Open points
 
