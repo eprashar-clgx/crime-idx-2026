@@ -41,6 +41,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0019](0019-city-crime-bigquery-layout.md) | City crime in BigQuery: raw tables, config tables and naming | Accepted | 2026-12-08 | — | #26 |
 | [0020](0020-cartographic-boundaries-bigquery.md) | Cartographic block groups and places in BigQuery (`crime_boundaries`) | Accepted | 2026-12-08 | — | #45 |
 | [0021](0021-feature-sql-package-and-crime-features-dataset.md) | Feature SQL in `src/features/`, run per feature family into `crime_features`; Python feature code frozen | Accepted | 2026-12-08 | — | #46 |
+| [0022](0022-in-city-block-group-label-in-sql.md) | In-city block-group label built in SQL (`crime_features.stg_city_bgs`, family `city`) | Accepted | 2026-12-23 | — | #54 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
 separate record.

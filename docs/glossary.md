@@ -80,7 +80,9 @@ code, docs, decks and discussion.
 - **city boundary** — the Census "place" polygon for a city; a block group is *inside*
   the city when its centre falls within it.
   *In code:* `PLACES_PATH` (`cb_2024_us_place_500k`); `crime_blockgroup_mapping.boundaries`;
-  in BigQuery, `crime_boundaries.cb_place_2024`.
+  in BigQuery, `crime_boundaries.cb_place_2024`. The label is `within_city`, built for
+  every block group in each city's state as `crime_features.stg_city_bgs` (one row per
+  `city`, `geoid`; feature family `city`, ADR 0022).
 - **cartographic boundary file** — the Census Bureau's generalised (1:500k) polygons, clipped
   to the shoreline. The model's block-group and place polygons come from these, not from
   the full-detail TIGER/Line files.
