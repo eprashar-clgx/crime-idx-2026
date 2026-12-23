@@ -22,7 +22,7 @@ src/
   crime_blockgroup_mapping/        # SHARED foundation (imported by ingestion, features and both tasks)
     config.py        # paths only
     constants.py     # CityConfig + CITIES, crime-code maps, CRIME_CATEGORIES, BQ/GCS ids
-    boundaries.py    # city boundary + state block groups + within-city labelling
+    boundaries.py    # city boundary + state block groups + within-city labelling (frozen)
     crime.py         # load crime, sjoin to BGs, map categories, aggregate to BG counts
     rates.py         # population source, LODES jobs, per-1,000 rate normalization
     scores.py        # weighted-score / relative-risk math (ADR 0005)
@@ -37,7 +37,7 @@ src/
     constants.py                   # FEATURE_FAMILIES registry (depends_on), SQL_DEFAULTS placeholders
     runner.py · __main__.py        # python -m features <family>: run NN_<step>.sql in order
     data_diff.py · tables.py       # data diff legacy_<family> vs bg_<family>; table names/readers
-    <family>/NN_<step>.sql         # one folder per feature family (added by the #33 ports)
+    <family>/NN_<step>.sql         # one folder per feature family (#33); city/ = in-city BG label
   regression_modelling/            # TASK: POC crime-risk model rebuild
     config.py · constants.py       # PREDICTOR_COLS, TARGET_CATEGORIES, FEATURE_SOURCES
     data_wrangling/                # BQ/GCS reads, feature assembly, feature-⋈-target join
@@ -148,7 +148,8 @@ tasks import from; replaces the old `core`. The city registry and crime taxonomy
 (`CityConfig`/`CITIES`, `NIBRS_TO_CATEGORY`, `CHICAGO_FBI_TO_CATEGORY`,
 `CRIME_CATEGORIES`) live in `constants.py`; paths in `config.py`.
 - **boundaries** — load the city polygon (Census places) and state block groups,
-  label block groups within the city by centroid.
+  label block groups within the city by centroid. Frozen (ADR 0022): the SQL label is
+  `features/city/`.
 - **crime** — clean raw incidents (the file, or the raw BigQuery table passed in as
   `raw=` by `build_bg_crime`; ADR 0019), spatial-join to block groups, map city-specific
   crime codes to the 7 primary categories, aggregate to BG-level counts (composites
@@ -167,6 +168,9 @@ Goal: **build every block-group feature in BigQuery SQL** (ADR 0015, 0021).
 - **Feature families** — one folder each, `features/<family>/NN_<step>.sql`, run in
   `NN_` order. `FEATURE_FAMILIES` lists each family and the families it reads
   (`depends_on`).
+- **city** — `crime_features.stg_city_bgs` (`city`, `geoid`, `within_city`), the city
+  block-group set the other families read (ADR 0022). It has no `bg_city` table; its data
+  diff is `scripts/diff_city_bgs.py`.
 - **runner** — `python -m features <family> [--with-deps] [--dry-run]` fills
   `SQL_DEFAULTS` placeholders (`str.format`; literal braces are `{{ }}`) and runs each
   step on the shared `ingestion.bigquery` client into `crime_features`.

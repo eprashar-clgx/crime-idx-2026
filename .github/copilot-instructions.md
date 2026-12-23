@@ -63,7 +63,7 @@ Read before non-trivial work:
   `FEATURE_FAMILIES`. Import order: foundation ← `ingestion` ← `features` ← tasks. A port passes a data diff
   (`features.data_diff`) before flipping its `FeatureSource` to `backend="features"`.
 - **Don't edit frozen modules** (docstring says `FROZEN (ADR 0021)`): today `data_wrangling/transit/`,
-  `data_wrangling/roadway/` and the foundation's `crime.py`/`rates.py`/`scores.py`. Change the SQL in
+  `data_wrangling/roadway/` and the foundation's `boundaries.py`/`crime.py`/`rates.py`/`scores.py`. Change the SQL in
   `src/features/` instead. A module is marked frozen when its port sub-issue is created, or at the latest
   in the PR that adds that port's first SQL step.
 - `config.py` holds paths only. Constants, dataclasses and registries live in each module's `constants.py`.

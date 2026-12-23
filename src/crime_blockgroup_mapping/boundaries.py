@@ -1,4 +1,8 @@
-"""Load city boundary + state block groups, and label block groups within a city."""
+"""Load city boundary + state block groups, and label block groups within a city.
+
+FROZEN (ADR 0021): ported to SQL in `src/features/city/` (#54, ADR 0022).
+Don't edit this module; change the SQL. Kept until the final model-level check (#51).
+"""
 import geopandas as gpd
 
 from crime_blockgroup_mapping.config import PLACES_PATH
