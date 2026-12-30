@@ -37,11 +37,18 @@ If you add a dataset, add it to `OWNED_DATASETS` in the script.
 | `crime_boundaries` | `cb_bg_2025` | 242,298 | 12 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic block-group polygons, 2025, national | 2026-12-08 |
 | `crime_boundaries` | `cb_place_2024` | 32,612 | 13 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic place polygons, 2024, national | 2026-12-08 |
 | `crime_features` | `bg_crime_counts` | 22,772 | 17 | src/features/crime/02_counts.sql | feature engineering | Eshan | Incident counts by category for every block group in each model city, plus outside block groups with at least one incident | 2026-12-30 |
+| `crime_features` | `bg_transit` | 20,439 | 12 | src/features/transit/06_bg.sql | feature engineering | Eshan | Transit predictors for each block group in the model cities | 2026-12-30 |
 | `crime_features` | `legacy_city` | 224,480 | 3 | scripts/diff_city_bgs.py | validation | Eshan | Python in-city labels, kept to compare with stg_city_bgs | 2026-12-23 |
 | `crime_features` | `legacy_crime_counts` | 22,772 | 16 | scripts/diff_crime_counts.py | validation | Eshan | Python crime counts, kept to compare with bg_crime_counts | 2026-12-30 |
+| `crime_features` | `legacy_transit` | 20,439 | 12 | scripts/diff_transit.py | validation | Eshan | Python transit predictors, kept to compare with bg_transit | 2026-12-30 |
 | `crime_features` | `stg_city_bgs` | 224,480 | 3 | src/features/city/01_bgs.sql | cleaning | Eshan | Every block group in each model city's state, flagged in or out of the city | 2026-12-23 |
 | `crime_features` | `stg_crime_incidents` | 2,240,389 | 8 | src/features/crime/01_incidents.sql | cleaning | Eshan | Cleaned incidents for all model cities, with block group and crime category | 2026-12-30 |
 | `crime_features` | `stg_crime_step_counts` | 20 | 10 | src/features/crime/01_incidents.sql | validation | Eshan | Rows left after each cleaning step, per city, to compare with the Python | 2026-12-30 |
+| `crime_features` | `stg_transit_feed_stops` | 126,297 | 11 | src/features/transit/03_feed_stops.sql | cleaning | Eshan | Stops merged into their parent station, within each feed | 2026-12-30 |
+| `crime_features` | `stg_transit_risky` | 125,232 | 5 | src/features/transit/05_risky.sql | cleaning | Eshan | Whether each stop is within 150 m of a convenience or liquor store | 2026-12-30 |
+| `crime_features` | `stg_transit_service_date` | 32 | 4 | src/features/transit/01_service_date.sql | cleaning | Eshan | The weekday used to represent each feed, near 2025-06-04 | 2026-12-30 |
+| `crime_features` | `stg_transit_stop_service` | 127,706 | 9 | src/features/transit/02_stop_service.sql | cleaning | Eshan | Trips, routes and first and last departure per scheduled stop on that weekday | 2026-12-30 |
+| `crime_features` | `stg_transit_stops` | 125,232 | 12 | src/features/transit/04_stops.sql | cleaning | Eshan | Physical stops, after merging stops listed by more than one feed | 2026-12-30 |
 | `crime_incidents` | `atlanta_2025_20261208` | 64,866 | 31 | src/ingestion/city_crime/load.py | onboarding | Eshan | Atlanta crime incidents, as published | 2026-12-08 |
 | `crime_incidents` | `baltimore_2023_20261208` | 273,646 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Baltimore crime incidents, as published | 2026-12-08 |
 | `crime_incidents` | `chicago_2025_20261208` | 237,207 | 24 | src/ingestion/city_crime/load.py | onboarding | Eshan | Chicago crime incidents, as published | 2026-12-08 |

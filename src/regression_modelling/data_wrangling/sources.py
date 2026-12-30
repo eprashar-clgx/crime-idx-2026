@@ -10,7 +10,7 @@ from crime_blockgroup_mapping.constants import (
     BQ_PROJECT, IDAP_PROJECT, IMAGERY_PROJECT, BOUNDARY_DATASET, BQ_STAGING_DATASET,
 )
 from features.tables import read_bg
-from regression_modelling.config import SQL_DIR, source_parquet
+from regression_modelling.config import SQL_DIR, features_source_parquet, source_parquet
 
 # --- GCS ---
 def get_gcs_fs() -> GCSFileSystem:
@@ -97,7 +97,7 @@ def run_bq_pull(name: str, **overrides) -> pd.DataFrame:
 
 # --- generic source dispatch (registry-driven) ---
 def pull_source(src, refresh: bool = False) -> pd.DataFrame:
-    path = source_parquet(src.name)
+    path = (features_source_parquet if src.backend == "features" else source_parquet)(src.name)
     # file-backed sources are materialized out-of-band by a dedicated builder (e.g. the
     # transit submodule); pull_source only reads the cached artifact — nothing to re-fetch.
     if src.backend == "file":

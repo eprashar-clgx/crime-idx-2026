@@ -42,6 +42,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0020](0020-cartographic-boundaries-bigquery.md) | Cartographic block groups and places in BigQuery (`crime_boundaries`) | Accepted | 2026-12-08 | — | #45 |
 | [0021](0021-feature-sql-package-and-crime-features-dataset.md) | Feature SQL in `src/features/`, run per feature family into `crime_features`; Python feature code frozen | Accepted | 2026-12-08 | — | #46 |
 | [0022](0022-in-city-block-group-label-in-sql.md) | In-city block-group label built in SQL (`crime_features.stg_city_bgs`, family `city`) | Accepted | 2026-12-23 | — | #54 |
+| [0023](0023-transit-features-in-sql.md) | Transit features built in SQL (`crime_features.bg_transit`); tolerances and quirks kept | Accepted | 2026-12-30 | — | #47 |
 | [0025](0025-crime-counts-in-sql.md) | Crime cleaning and block-group counts in SQL (family `crime`), the model's default; edge differences accepted | Accepted | 2026-12-30 | — | #49 |
 | [0026](0026-bigquery-table-log.md) | Every BigQuery table is logged in `docs/bigquery_table_log.md`; updating it is part of every PR | Accepted | 2026-12-30 | — | #62 |
 | [0027](0027-measure-before-deciding.md) | Measure before deciding: options carry their measured size and model effect (amends 0017) | Accepted | 2026-12-30 | — | #64 |
