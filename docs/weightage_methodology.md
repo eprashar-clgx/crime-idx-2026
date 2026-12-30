@@ -52,8 +52,9 @@ per-crime index values shown in the product (e.g., a "Homicide Crime Index" of
 
 ### National reference rates (`*_pt_u`, per 1,000)
 
-These are supplied pre-computed from the evals dataset (read via
-`extract_national_rates` in `src/carrier_eval/scores.py`), not derived in this repo:
+These are the FBI UCR national rates for 2024 (`*_rate_u` in `fbi_crime.ucr_us_2024`; all nine
+match). This repo hardcodes them as `NATIONAL_PT_U_RATES`; `carrier_eval` reads the same values
+from the evals dataset (`extract_national_rates` in `src/carrier_eval/scores.py`):
 
 | Crime | National rate |
 |---|---|
