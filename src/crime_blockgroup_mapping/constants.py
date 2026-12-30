@@ -259,6 +259,12 @@ NATIONAL_PT_U_RATES = {
     'property_pt_u': 17.601,
 }
 
+# Date formats shared by several cities' files (BigQuery PARSE_DATETIME elements).
+US_DATETIME = "%m/%d/%Y %I:%M:%S %p"
+ISO_DATETIME = "%Y-%m-%dT%H:%M:%E*S"
+UTC_DATETIME = "%Y/%m/%d %H:%M:%S+00"    # the +00 offset is matched as text, keeping the published clock time
+
+
 @dataclass
 class CityConfig:
     name: str
@@ -270,6 +276,7 @@ class CityConfig:
     crime_type_col: str
     crime_type_mapping: dict = field(repr=False)
     date_col: str = ""                                   # incident-date column (normalized name)
+    date_format: str = ""                                # date_col's format, in BigQuery PARSE_DATETIME elements
     crs: str = "EPSG:4326"                               # source CRS of coord cols; reprojected to 4326 on load
     year_filter: tuple = ("2025-01-01", "2026-01-01")    # keep rows with date in [start, end); None disables
     wkt_col: str = ""                                    # single WKT geometry col (e.g. 'POINT (lon lat)'); overrides lat/lon
@@ -296,6 +303,7 @@ CITIES = {
         crime_type_col="nibrs_class",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="occurrence_date",
+        date_format="%m/%d/%Y",
     ),
     "chicago": CityConfig(
         name="Chicago",
@@ -307,6 +315,7 @@ CITIES = {
         crime_type_col="fbi_code",
         crime_type_mapping=CHICAGO_FBI_TO_CATEGORY,
         date_col="date",
+        date_format=US_DATETIME,
     ),
     "atlanta": CityConfig(
         name="Atlanta",
@@ -318,6 +327,7 @@ CITIES = {
         crime_type_col="nibrsucrcode",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="occurredfromdate",
+        date_format=US_DATETIME,
     ),
     # NOTE: Sacramento is PROPERTY-CRIME-ONLY. California victim-privacy law nulls the
     # coordinates for violent/sex crimes at the source (rape 0%, murder ~11%, assault ~57%
@@ -335,6 +345,7 @@ CITIES = {
         crime_type_col="offense_code",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="occurrence_date_pt",
+        date_format="%m/%d/%Y %H:%M",
         property_only=True,
     ),
     # NOTE: San Francisco is treated PROPERTY-ONLY. DataSF surfaces only ~21 incidents/yr
@@ -351,6 +362,7 @@ CITIES = {
         crime_type_col="incident_category",
         crime_type_mapping=SF_CATEGORY_TO_CATEGORY,
         date_col="incident_date",
+        date_format="%Y/%m/%d",
         property_only=True,
     ),
     # NOTE: Pittsburgh is treated PROPERTY-ONLY. The WPRDC feed nulls coordinates for all
@@ -367,6 +379,7 @@ CITIES = {
         crime_type_col="nibrs_offense_code",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="reporteddate",
+        date_format="%Y-%m-%d %H:%M:%S",
         property_only=True,
         sheet_name="AllMergedTables",   # Sheet1/Sheet2 are pivot summaries; incidents live here
     ),
@@ -384,6 +397,7 @@ CITIES = {
         crime_type_col="ibrs",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="from_date",
+        date_format="%m/%d/%Y",
         dedup_keys=("report_no", "ibrs"),
     ),
     # Columbus, OH. ArcGIS Hub CSV export (item b70656e5...); x/y = WGS84 lon/lat (populated
@@ -399,6 +413,7 @@ CITIES = {
         crime_type_col="general_subject",
         crime_type_mapping=COLUMBUS_SUBJECT_TO_CATEGORY,
         date_col="occurred_on",
+        date_format=US_DATETIME,
         crs="EPSG:3857",
         property_only=True,
     ),
@@ -415,6 +430,7 @@ CITIES = {
         crime_type_col="nibrs_code",
         crime_type_mapping=JACKSONVILLE_NIBRS_TO_CATEGORY,
         date_col="incident_date",
+        date_format=US_DATETIME,
         property_only=True,
     ),
     "detroit": CityConfig(
@@ -427,6 +443,7 @@ CITIES = {
         crime_type_col="offense_category",
         crime_type_mapping=DETROIT_CATEGORY_TO_CATEGORY,
         date_col="incident_occurred_at",
+        date_format=UTC_DATETIME,
     ),
      # --- 2025 scale-up cohort -------------------------------------------------------
     # Philadelphia, PA. Carto SQL API (phl.carto.com, table `incidents_part1_part2`),
@@ -443,6 +460,7 @@ CITIES = {
         crime_type_col="text_general_code",
         crime_type_mapping=PHILADELPHIA_TEXT_TO_CATEGORY,
         date_col="dispatch_date",
+        date_format="%Y-%m-%d",
     ),
     # Milwaukee, WI. CKAN WIBR feed (resource 87843297...), full history -> year_filter.
     # One row per *case*, with `Offense_All` holding semicolon-joined NIBRS codes
@@ -459,6 +477,7 @@ CITIES = {
         crime_type_col="offense_all",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="incident_date",
+        date_format="%Y-%m-%d %H:%M:%S",
         explode_delim=";",
         drop_points=((43.19530359772807, -87.85483384211032),),
     ),
@@ -475,6 +494,7 @@ CITIES = {
         crime_type_col="crimecode",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="crimedatetime",
+        date_format=US_DATETIME,
         dedup_keys=("ccnumber", "crimecode"),
     ),
     # Washington, DC. ArcGIS Hub item 74d924dd... LAYER 7 (not 0), already 2025-only.
@@ -491,6 +511,7 @@ CITIES = {
         crime_type_col="offense",
         crime_type_mapping=DC_OFFENSE_TO_CATEGORY,
         date_col="report_dat",
+        date_format=UTC_DATETIME,
     ),
     # Oakland, CA. Socrata `ppgh-7dqv` (CrimeWatch), filtered to 2025 server-side.
     # Coordinates arrive as WKT `POINT (lon lat)` in a single `location` column. `crimetype`
@@ -510,6 +531,7 @@ CITIES = {
         refine_col="description",
         refine_map=OAKLAND_REFINE,
         date_col="datetime",
+        date_format=ISO_DATETIME,
         dedup_keys=("casenumber", "crimetype"),
     ),
     # New York, NY. Socrata `qgea-i56i` (historic complaints; the YTD feed 5uac-w243 has
@@ -526,6 +548,7 @@ CITIES = {
         crime_type_col="ky_cd",
         crime_type_mapping=NYC_KY_CD_TO_CATEGORY,
         date_col="cmplnt_fr_dt",
+        date_format=ISO_DATETIME,
         property_only=True,
     ),
     # Dallas, TX. Socrata `qv6i-rri7`, filtered to 2025 server-side. x_coordinate /
@@ -544,6 +567,7 @@ CITIES = {
         crime_type_col="nibrs_code",
         crime_type_mapping=NIBRS_TO_CATEGORY,
         date_col="date1",
+        date_format="%Y-%m-%d %H:%M:%E*S",
         dedup_keys=("incidentnum", "nibrs_code"),
         property_only=True,
     ),
@@ -561,6 +585,7 @@ CITIES = {
         crime_type_col="offense_category_id",
         crime_type_mapping=DENVER_CATEGORY_TO_CATEGORY,
         date_col="first_occurrence_date",
+        date_format=US_DATETIME,
         property_only=True,
     ),
     # Las Vegas, NV. ArcGIS item c1ec7888... layer 0, full rolling feed -> year_filter.
@@ -579,6 +604,7 @@ CITIES = {
         crime_type_col="nibrs_offense_code",
         crime_type_mapping=LAS_VEGAS_NIBRS_TO_CATEGORY,
         date_col="reported_on_date",
+        date_format=US_DATETIME,
         property_only=True,
     ),
     # Seattle, WA. Socrata `tazs-3rd5` (SPD Crime Data), filtered to 2025 server-side.
@@ -596,6 +622,7 @@ CITIES = {
         crime_type_col="nibrs_offense_code",
         crime_type_mapping=SEATTLE_NIBRS_TO_CATEGORY,
         date_col="offense_date",
+        date_format=ISO_DATETIME,
         property_only=True,
     ),
 
