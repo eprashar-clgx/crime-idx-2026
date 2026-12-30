@@ -4,8 +4,8 @@ TIGER_YEAR = 2024
 HPMS_YEAR = 2024
 TIGER_LAYERS = ("roads", "edges")
 
-# Raw tables: every attribute of every county file. Analysis tables: built from the raw
-# tables in SQL (sql/*.sql), with only the rows and columns the roadway build reads.
+# Raw tables: every attribute of every county file. The analysis tables are read only by the
+# frozen Python build; #48 replaced them with `stg_roadway_tiger_*`, and #51 drops them.
 TIGER_RAW = "tiger_{layer}_{year}"
 TIGER_ANALYSIS = "tiger_{layer}_{year}_analysis"
 HPMS_RAW = "hpms_{year}"

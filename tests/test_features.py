@@ -85,6 +85,21 @@ def test_registered_families_have_sql_and_registered_dependencies():
         assert set(fam.depends_on) <= FEATURE_FAMILIES.keys()
 
 
+@pytest.mark.parametrize("name", FEATURE_FAMILIES)
+def test_registered_family_sql_renders(name):
+    assert all("{" not in sql for _, sql in plan(name))
+
+
+def test_sources_read_from_sql_have_every_column_in_the_family_output():
+    from regression_modelling.constants import FEATURE_SOURCES
+
+    for src in FEATURE_SOURCES.values():
+        if src.backend == "features":
+            sql = plan(src.location)[-1][1]
+            assert f".bg_{src.location}`" in sql
+            assert [c for c in src.feature_cols if c not in sql] == []
+
+
 # --- data diff ---
 
 def test_data_diff_passes_within_tolerance_and_lists_mismatches():

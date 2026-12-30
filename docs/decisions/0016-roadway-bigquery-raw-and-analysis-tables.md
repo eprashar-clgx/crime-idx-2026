@@ -85,3 +85,11 @@ tables derived from them in SQL.**
   `ingestion.roadway.constants`.
 - Raw tables duplicate county-line rows, so queries over them must dedupe on `tlid`
   (edges) or `objectid` within a state (HPMS).
+
+## Amendment 1 — analysis SQL moved to `src/features/roadway/` (2026-12-30, #48)
+
+The analysis steps are now `01_tiger_roads.sql` and `02_tiger_edges.sql` in feature family
+`roadway` and write `crime_features.stg_roadway_tiger_{roads,edges}`. `python -m
+ingestion.roadway` loads the raw tables only. The `roadway.tiger_*_2024_analysis` tables stay
+for the frozen Python build but are no longer rebuilt; #51 drops them. The rule for points on
+a block-group boundary is in [ADR 0024](0024-roadway-features-in-sql.md).

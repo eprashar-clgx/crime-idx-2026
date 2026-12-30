@@ -187,15 +187,15 @@ FEATURE_SOURCES = {
             "imagery_structure_count",
         ),
     ),
-    # Roadway (TIGER + FHWA HPMS, public domain) — materialized out-of-band by roadway.build_all_roadway
-    # (backend="file"), mirroring transit. National-coverage layer (every BG in the model
+    # Roadway (TIGER + FHWA HPMS, public domain) is built by src/features/roadway/ into
+    # crime_features.bg_roadway (ADR 0024). National-coverage layer (every BG in the model
     # cities gets a real value; no structural nulls the way transit has stopless BGs).
     # feature_cols are the candidate BG predictors (docs/features/roadway_plan.md §4);
     # CANDIDATE only — not yet in PREDICTOR_COLS until distribution/correlation EDA decides.
     "roadway": FeatureSource(
         name="roadway",
-        backend="file",
-        location="build via regression_modelling.data_wrangling.roadway.build_all_roadway",
+        backend="features",
+        location="roadway",
         key_col="geoid",
         feature_cols=(
             "roadway_nearest_ramp_m",

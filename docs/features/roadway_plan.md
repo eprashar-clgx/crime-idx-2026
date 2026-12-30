@@ -13,8 +13,8 @@ hurdle machinery this reuses), and `docs/hypothesis.md` (theory mapping).
 > (`pop_est_5mile_log`, density) because the literature repeatedly warns road-network effects
 > confound with population and land use.
 
-> **Status: BUILT (candidates), not yet in the model.** Five raw `roadway_*` features are
-> built for all 20 model cities (`data_wrangling/roadway/`, `data/interim/sources/roadway.parquet`)
+> **Status: BUILT (candidates), not yet in the model.** Seven raw `roadway_*` features are
+> built for all 20 model cities (`src/features/roadway/`, `crime_features.bg_roadway`, ADR 0024)
 > from TIGER/Line + FHWA HPMS. Univariate EDA is in §7; redundancy pruning, functional forms
 > and promotion into `PREDICTOR_COLS` are still open (§8).
 
@@ -220,13 +220,16 @@ rebuilt from TIGER EDGES; the cached Overture parquets were deleted.
 - BG polygons: reuse the shared `load_state_block_groups` foundation (same as transit/crime).
 - **Storage (2026-12, #28):** the raw files (37 county ROADS zips, 65 county EDGES zips,
   37 HPMS county pulls) are loaded to BigQuery dataset `roadway` by `ingestion.roadway`.
-  The readers pull per county from the SQL-built analysis tables (`tiger_*_2024_analysis`)
-  and `hpms_2024`. The download code lives in `ingestion/roadway/download.py`. Layout:
+  `src/features/roadway/` reads the raw tables. The download code lives in `ingestion/roadway/download.py`. Layout:
   ADR 0016.
 
 ---
 
 ## 6. Repo integration (same discipline as transit)
+
+> **Since #48 (ADR 0024)** the features are built in SQL: `python -m features roadway` writes
+> `crime_features.bg_roadway`, and the `roadway` `FeatureSource` reads it
+> (`backend="features"`). The Python module below is frozen and is removed in #51.
 
 - **New build module** `src/regression_modelling/data_wrangling/roadway/` mirroring
   `transit/`: pull road layers from BigQuery `roadway` (cached per county under
@@ -307,6 +310,7 @@ one R1 distance (log), `arterial_density` (log1p), optionally `has_ramp`; hold
       `data/interim/sources/roadway.parquet`.
 - [x] Extend the build to the 10 cities added in the 20-city expansion (20,439 BGs).
 - [x] Univariate distribution + crime-correlation EDA across 20 cities (§7).
+- [x] Port the build to BigQuery SQL (#48, ADR 0024).
 - [ ] Confirm transforms in `01_eda` (proposed in §7) + the `has_highway_access` threshold.
 - [ ] Correlation / redundancy pruning (`correlation_matrix`) → retained
       `ROADWAY_MODEL_PREDICTORS`; hurdle-decorrelate the ramp indicator vs distance.

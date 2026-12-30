@@ -136,7 +136,7 @@ In-ecosystem data in BigQuery: CoreLogic property records and business listings.
   nearest ramp and interstate, arterial and intersection density, dead-end share. Built
   nationally from two public-domain federal sources: Census TIGER/Line road layers and
   FHWA's Highway Performance Monitoring System (HPMS).
-  *In code:* `FEATURE_SOURCES["roadway"]`; `data_wrangling/roadway/{tiger,hpms}.py`.
+  *In code:* `FEATURE_SOURCES["roadway"]`; `src/features/roadway/` (ADR 0024).
 
 ## Geography
 

@@ -74,7 +74,7 @@ flowchart LR
         I1["crime_incidents:<br/>raw and city config tables (#26)<br/>done"]:::done
         I2["crime_boundaries (#45)<br/>done"]:::done
         I3["transit.gtfs_* (#27)<br/>done"]:::done
-        I4["roadway raw and<br/>analysis tables (#28)<br/>done"]:::done
+        I4["roadway raw tables (#28)<br/>done"]:::done
         I5["us_census_acs, us_census_decennial,<br/>us_census_pop_estimates:<br/>loaded; code to move here (#61)<br/>partly built"]:::doing
         I6["neighborhood_scout, us_census_lodes:<br/>loaded; code to move here (#61)<br/>partly built"]:::doing
         I7["fbi_crime 2024 tables:<br/>loaded, not checked (#22, #55)<br/>partly built"]:::doing
@@ -86,8 +86,8 @@ flowchart LR
         F2["Crime cleaning and BG counts:<br/>stg_crime_incidents,<br/>bg_crime_counts (#49)<br/>done"]:::done
         F3["Crime rates, weighted scores,<br/>BG crime target (#50)<br/>not started"]:::todo
         F4["Transit (#47)<br/>done"]:::done
-        F5["Roadway (#48)<br/>in progress"]:::doing
-        F6["Demographics (#60)<br/>not started"]:::todo
+        F5["Roadway (#48)<br/>done"]:::done
+        F6["Demographics (#60)<br/>in progress"]:::doing
         F7["Store points: in work_eprashar,<br/>to be moved (#68)<br/>partly built"]:::doing
         F8["Property, store counts, imagery:<br/>SQL in work_eprashar,<br/>to be moved (#33)<br/>partly built"]:::doing
         F9["Neighbour averages and<br/>store densities (#33)<br/>not started"]:::todo
@@ -114,7 +114,7 @@ flowchart LR
     S6 --> I6
     S7 --> I7
     I1 --> F1 & F2
-    I2 --> F1 & F2
+    I2 --> F1 & F2 & F4 & F5
     I2 --> F9
     F1 --> F2 & F4 & F5
     F2 --> F3
@@ -181,7 +181,7 @@ the model uses today; newer years are listed [below it](#newer-tables-not-used-y
 | Imagery (`roof_condition_avg`, `hardscapes_pct_avg`) | in-ecosystem (Vexcel, `clgx-idap-iefd-app-prd-ec54`) | internal; to confirm | live view at build time | none | source: `edr_ent_property_aerial_features.vw_vexcel_all_join_classes_structures`. Built: `work_eprashar.bg_imagery` | none needed | L |
 | Parcel → BG crosswalk (property, stores, imagery) | in-ecosystem | to confirm | to confirm | none | `boundary.NS_pcl_universe_xref` | none needed | L |
 | GTFS transit feeds | external (transit agencies, via Mobility Database) | Mobility Database checks each feed daily; agencies publish when schedules change, with no fixed cadence [^mdb] | GCS copy 2026-10-02; each feed's date in `feed_snapshot` | `…/crime/2025/data/raw/transit/` | `transit.gtfs_*`, `transit.gtfs_files` | #27 (done, ADR 0018) | M: one feed per agency; national GTFS needs many more |
-| TIGER/Line roads and edges | external (Census) | annual; vintage Y released Sep–Nov of Y (2026 on 2026-10-14) [^tiger] | 2024 vintage; GCS copy 2026-10-02 | `…/crime/2025/data/raw/roadway/tiger/` | `roadway.tiger_roads_2024`, `tiger_edges_2024` (+ `_analysis`) | #28 (done, ADR 0016) | L |
+| TIGER/Line roads and edges | external (Census) | annual; vintage Y released Sep–Nov of Y (2026 on 2026-10-14) [^tiger] | 2024 vintage; GCS copy 2026-10-02 | `…/crime/2025/data/raw/roadway/tiger/` | `roadway.tiger_roads_2024`, `tiger_edges_2024` (the old `_analysis` tables go in #51) | #28 (done, ADR 0016) | L |
 | HPMS road sections | external (FHWA) | annual: calendar year Y submitted and published in Y+1; month to confirm [^hpms] | 2024 | `…/crime/2025/data/raw/roadway/hpms/` | `roadway.hpms_2024` | #28 (done, ADR 0016) | L–M: a live service; a new pull can differ |
 
 Download-from-source scripts for every external source: #32.
@@ -268,7 +268,8 @@ where BigQuery can't do the job.
 | Property, stores, imagery | SQL build + Python pull | SQL in `src/features/` (under #33) | — |
 | Demographics (ACS, rings, distance to centre) | Python (`features.py`) | SQL in `src/features/` (#60) | — |
 | Transit features | SQL in `src/features/transit/` (#47) | same | — |
-| Roadway, neighbourhood features | Python (geopandas) | SQL in `src/features/` (roadway #48; neighbourhood under #33) | — |
+| Roadway features | SQL in `src/features/roadway/` (#48) | same | — |
+| Neighbourhood features | Python (geopandas) | SQL in `src/features/` (under #33) | — |
 | Model-form transforms | Python (`apply_transforms`) | SQL, applying stored values | Values fitted on training data (e.g. the `_logc` centring mean) are computed in Python at fit time and stored with the model. |
 | LOCO evaluation, final fit | Python (LightGBM, scikit-learn) | Python | Model training. |
 | National scoring | — | Python | Prediction with the fitted model. |
