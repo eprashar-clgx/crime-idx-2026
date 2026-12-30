@@ -1,8 +1,8 @@
 import pandas as pd
 import pytest
 
-from crime_blockgroup_mapping.constants import CityConfig
-from ingestion.city_crime.load import raw_frame
+from crime_blockgroup_mapping.constants import CITIES, CityConfig
+from ingestion.city_crime.load import config_frames, raw_frame
 
 
 def _cfg(**kw):
@@ -30,3 +30,9 @@ def test_raw_frame_nulls_points_bigquery_would_reject():
     assert n_invalid == 1
     assert gdf.geom.iloc[0].y == pytest.approx(40.0)
     assert gdf.geom.iloc[1] is None
+
+
+def test_config_frames_give_every_city_the_date_format_the_sql_parses_with():
+    config = config_frames()["city_config"].set_index("city")
+    assert config["date_format"].to_dict() == {c: cfg.date_format for c, cfg in CITIES.items()}
+    assert config["date_format"].str.contains("%Y|%y").all()
