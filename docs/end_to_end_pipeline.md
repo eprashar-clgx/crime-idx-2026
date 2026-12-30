@@ -83,7 +83,7 @@ flowchart LR
 
     subgraph FEAT["3. Feature engineering: SQL to crime_features"]
         F1["In-city block groups:<br/>stg_city_bgs (#54)<br/>done"]:::done
-        F2["Crime cleaning and<br/>BG counts (#49)<br/>done"]:::done
+        F2["Crime cleaning and BG counts:<br/>stg_crime_incidents,<br/>bg_crime_counts (#49)<br/>done"]:::done
         F3["Crime rates, weighted scores,<br/>BG crime target (#50)<br/>not started"]:::todo
         F4["Transit (#47)<br/>in progress"]:::doing
         F5["Roadway (#48)<br/>in progress"]:::doing
@@ -114,7 +114,7 @@ flowchart LR
     S6 --> I6
     S7 --> I7
     I1 --> F2
-    I2 --> F1
+    I2 --> F1 & F2
     I2 --> F9
     F1 --> F2 & F4 & F5
     F2 --> F3
