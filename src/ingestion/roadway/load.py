@@ -11,8 +11,9 @@ Raw tables keep every attribute of every county file, plus `state_fips` and `cou
 Rows are not deduplicated across files: an edge on a county line is in both counties' EDGES
 files, and an HPMS ramp (pulled by a padded bbox) can be in several. Readers dedupe.
 
-The analysis tables (`tiger_{roads,edges}_2024_analysis`) are then built from the raw tables
-in SQL (sql/*.sql).
+Feature SQL in `src/features/roadway/` reads these tables. The older
+`tiger_{roads,edges}_2024_analysis` tables are read only by the frozen Python build and are
+no longer rebuilt here (ADR 0016, amended by #48).
 
 TIGER coordinates are NAD83 (EPSG:4269). They are written to GEOGRAPHY unchanged, re-tagged
 as WGS84 rather than transformed (the two datums differ by about 1-2 m in CONUS). Readers
@@ -21,22 +22,20 @@ re-tag them as NAD83, so the feature build sees exactly the coordinates in the C
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
 import pyogrio
 from gcsfs import GCSFileSystem
 
-from crime_blockgroup_mapping.constants import BQ_PROJECT, GCS_PROJECT
-from ingestion.bigquery import client, load_dataframe
+from crime_blockgroup_mapping.constants import GCS_PROJECT
+from ingestion.bigquery import load_dataframe
 from ingestion.constants import INGEST_SOURCES
 from ingestion.roadway.constants import (
-    DATASET, HPMS_RAW, HPMS_YEAR, TIGER_ANALYSIS, TIGER_LAYERS, TIGER_RAW, TIGER_YEAR,
+    DATASET, HPMS_RAW, HPMS_YEAR, TIGER_LAYERS, TIGER_RAW, TIGER_YEAR,
     USPS_STATE,
 )
 
-_SQL_DIR = Path(__file__).parent / "sql"
 _TIGER_NAME = re.compile(r"tl_(\d{4})_(\d{2})(\d{3})_(roads|edges)\.zip$")
 _HPMS_NAME = re.compile(r"([A-Z]{2})_(\d{3})_(\d{4})\.parquet$")
 
@@ -126,23 +125,11 @@ def load_hpms(year: int = HPMS_YEAR, fs: GCSFileSystem | None = None) -> int:
     return len(gdf)
 
 
-def build_analysis_table(layer: str, year: int = TIGER_YEAR) -> None:
-    sql = (_SQL_DIR / f"tiger_{layer}_analysis.sql").read_text().format(
-        project=BQ_PROJECT, dataset=DATASET, year=year,
-        raw_table=TIGER_RAW.format(layer=layer, year=year),
-        analysis_table=TIGER_ANALYSIS.format(layer=layer, year=year))
-    client().query(sql).result()
-    tid = f"{BQ_PROJECT}.{DATASET}.{TIGER_ANALYSIS.format(layer=layer, year=year)}"
-    print(f"roadway[load]: {tid} <- {client().get_table(tid).num_rows:,} rows")
-
-
 def main() -> None:
     fs = _fs()
     for layer in TIGER_LAYERS:
         load_tiger(layer, fs=fs)
     load_hpms(fs=fs)
-    for layer in TIGER_LAYERS:
-        build_analysis_table(layer)
 
 
 if __name__ == "__main__":

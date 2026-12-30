@@ -5,7 +5,7 @@ from crime_blockgroup_mapping.constants import (
     BQ_PROJECT, BQ_STAGING_DATASET, IDAP_PROJECT, IMAGERY_PROJECT,
 )
 from ingestion.city_crime.constants import DATASET as CITY_CRIME_DATASET
-from ingestion.roadway.constants import DATASET as ROADWAY_DATASET
+from ingestion.roadway.constants import DATASET as ROADWAY_DATASET, HPMS_YEAR, TIGER_YEAR
 from ingestion.transit.constants import DATASET as TRANSIT_DATASET
 
 FEATURE_DATASET = "crime_features"
@@ -40,6 +40,8 @@ SQL_DEFAULTS = {
     "roadway_dataset":      ROADWAY_DATASET,
     "poi_dataset":          POI_DATASET,
     "transit_target_date":  TRANSIT_TARGET_DATE,
+    "tiger_year":           TIGER_YEAR,
+    "hpms_year":            HPMS_YEAR,
 }
 
 
@@ -56,4 +58,5 @@ FEATURE_FAMILIES: dict[str, FeatureFamily] = {
     # Outputs are stg_crime_incidents and bg_crime_counts; the target (#50) adds its steps here.
     "crime": FeatureFamily("crime", depends_on=("city",), issue=49),
     "transit": FeatureFamily("transit", depends_on=("city",), issue=47),
+    "roadway": FeatureFamily("roadway", depends_on=("city",), issue=48),
 }
