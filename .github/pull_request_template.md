@@ -12,6 +12,7 @@ Closes #
 - [ ] New terms added to `docs/glossary.md`, or n/a
 - [ ] Concept doc in `docs/concepts/` added or updated, or n/a
 - [ ] `docs/architecture.md` updated if a module or its boundaries changed, or n/a
+- [ ] BigQuery tables created, renamed, moved or dropped are updated in `docs/bigquery_table_log.md` (`scripts/bigquery_table_log.py --only <prefix>` reports no problems), or n/a
 - [ ] Changed files pass `lint_glossary.py`
 - [ ] No jobs/employment predictors, protected attributes or ODbL data introduced
 

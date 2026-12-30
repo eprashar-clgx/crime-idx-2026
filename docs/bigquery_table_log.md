@@ -1,0 +1,103 @@
+# BigQuery table log
+
+Every BigQuery table this project creates, plus the ones it reads or is about to read from
+Jonathan's NeighborhoodScout work. All are in project `clgx-gis-app-dev-06e3`. Decision:
+[ADR 0026](decisions/0026-bigquery-table-log.md).
+
+**Updating it** (part of every PR that creates, renames, moves or drops a table):
+
+1. Run the script for your tables:
+   `poetry run python scripts/bigquery_table_log.py --only <dataset.table prefix> ...`.
+   It adds a `TODO` row for each new table and fills in rows, columns and last updated.
+2. Replace each `TODO` with the source script, stage, author and description.
+3. Run it again until it reports no problems. After a rebase conflict here, keep both sides'
+   rows and rerun it.
+
+If you add a dataset, add it to `OWNED_DATASETS` in the script.
+
+| Stage | Meaning |
+|---|---|
+| onboarding | Raw data loaded as published |
+| reference | Config, lookup and crosswalk tables |
+| cleaning | Filtered, de-duplicated or standardised (`stg_*`) |
+| feature engineering | Features per block group (`bg_*`) or other area |
+| model-ready | Final target and joined model table |
+| validation | Old Python output kept for comparison (`legacy_*`); don't build on it |
+
+- **Author:** Eshan (this repo) or Jonathan (NeighborhoodScout repo).
+- **Stage** describes what a table holds. Most of Jonathan's tables here are finished outputs
+  loaded from his `.sav` or `.csv` files, so the source script is a loader, not the logic that
+  built them.
+- **Last updated** is BigQuery's last-modified date (UTC).
+
+## Tables
+
+| Dataset | Table | Rows | Columns | Source script | Stage | Author | Description | Last updated |
+|---|---|---:|---:|---|---|---|---|---|
+| `crime_boundaries` | `cb_bg_2025` | 242,298 | 12 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic block-group polygons, 2025, national | 2026-12-08 |
+| `crime_boundaries` | `cb_place_2024` | 32,612 | 13 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic place polygons, 2024, national | 2026-12-08 |
+| `crime_features` | `legacy_city` | 224,480 | 3 | scripts/diff_city_bgs.py | validation | Eshan | Python in-city labels, kept to compare with stg_city_bgs | 2026-12-23 |
+| `crime_features` | `stg_city_bgs` | 224,480 | 3 | src/features/city/01_bgs.sql | cleaning | Eshan | Every block group in each model city's state, flagged in or out of the city | 2026-12-23 |
+| `crime_incidents` | `atlanta_2025_20261208` | 64,866 | 31 | src/ingestion/city_crime/load.py | onboarding | Eshan | Atlanta crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `baltimore_2023_20261208` | 273,646 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Baltimore crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `chicago_2025_20261208` | 237,207 | 24 | src/ingestion/city_crime/load.py | onboarding | Eshan | Chicago crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `city_code_map` | 336 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Raw offence code to crime category, per city | 2026-12-08 |
+| `crime_incidents` | `city_config` | 20 | 18 | src/ingestion/city_crime/load.py | reference | Eshan | One row per city: the cleaning settings (date column, year window, coordinates, dedup keys) | 2026-12-08 |
+| `crime_incidents` | `city_drop_points` | 1 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Geocoder placeholder points to discard, per city | 2026-12-08 |
+| `crime_incidents` | `city_refine_patterns` | 3 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Text patterns that narrow a raw offence code to a crime category, per city | 2026-12-08 |
+| `crime_incidents` | `columbus_2024_20261208` | 281,600 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Columbus crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `dallas_2025_20261208` | 128,495 | 88 | src/ingestion/city_crime/load.py | onboarding | Eshan | Dallas crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `dc_2025_20261208` | 24,153 | 27 | src/ingestion/city_crime/load.py | onboarding | Eshan | Washington DC crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `denver_2022_20261208` | 380,918 | 25 | src/ingestion/city_crime/load.py | onboarding | Eshan | Denver crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `detroit_2023_20261208` | 818,353 | 32 | src/ingestion/city_crime/load.py | onboarding | Eshan | Detroit crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `houston_2025_20261208` | 240,696 | 18 | src/ingestion/city_crime/load.py | onboarding | Eshan | Houston crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `jacksonville_2023_20261208` | 408,516 | 15 | src/ingestion/city_crime/load.py | onboarding | Eshan | Jacksonville crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `kansas_city_2025_20261208` | 105,503 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Kansas City crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `las_vegas_2025_20261208` | 232,517 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Las Vegas crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `milwaukee_2024_20261208` | 108,423 | 12 | src/ingestion/city_crime/load.py | onboarding | Eshan | Milwaukee crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `new_york_2025_20261208` | 567,668 | 37 | src/ingestion/city_crime/load.py | onboarding | Eshan | New York crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `oakland_2025_20261208` | 50,198 | 11 | src/ingestion/city_crime/load.py | onboarding | Eshan | Oakland crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `philadelphia_2025_20261208` | 152,563 | 21 | src/ingestion/city_crime/load.py | onboarding | Eshan | Philadelphia crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `pittsburgh_2025_20261208` | 109,717 | 22 | src/ingestion/city_crime/load.py | onboarding | Eshan | Pittsburgh crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `prince_georges_county_202307_20260408` | 69,984 | 11 | none (no loader in this repo) | onboarding | to confirm | Prince George's County crime incidents; not used by this repo | 2026-04-08 |
+| `crime_incidents` | `sacramento_2025_20261208` | 58,484 | 29 | src/ingestion/city_crime/load.py | onboarding | Eshan | Sacramento crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `san_francisco_2025_20261208` | 95,959 | 31 | src/ingestion/city_crime/load.py | onboarding | Eshan | San Francisco crime incidents, as published | 2026-12-08 |
+| `crime_incidents` | `seattle_2008_20260408` | 1,526,208 | 19 | none (no loader in this repo) | onboarding | to confirm | Seattle crime incidents, earlier copy; not used by this repo | 2026-04-08 |
+| `crime_incidents` | `seattle_2025_20261208` | 77,978 | 22 | src/ingestion/city_crime/load.py | onboarding | Eshan | Seattle crime incidents, as published | 2026-12-08 |
+| `fbi_crime` | `bg_agency_2025` | 289,380 | 11 | NeighborhoodScout repo: crime_update/ucr_sql_refactor/ucr_bg_agency.sql | reference | Jonathan | Block group to its police agency, 2025 | 2026-12-15 |
+| `fbi_crime` | `ucr_crosswalk_2024` | 23,100 | 11 | NeighborhoodScout repo: crime_update/ucr_sql_refactor/ucr_onboarding.ipynb | reference | Jonathan | FBI agency to municipality crosswalk, 2024 | 2026-12-07 |
+| `fbi_crime` | `ucr_history_2024` | 69,203 | 14 | NeighborhoodScout repo: crime_update/ucr_sql_refactor/ucr_onboarding.ipynb | cleaning | Jonathan | FBI agency crime counts by year, through 2024 | 2026-12-01 |
+| `fbi_crime` | `ucr_us_2024` | 1 | 21 | NeighborhoodScout repo: crime_update/ucr_sql_refactor/ucr_onboarding.ipynb | cleaning | Jonathan | FBI national crime totals, 2024 | 2026-12-10 |
+| `neighborhood_scout` | `block_group_data_2024` | 300,363 | 45 | NeighborhoodScout repo: ucr_onboarding.ipynb or acs_onboarding.ipynb | onboarding | Jonathan | NeighborhoodScout 2024 release per block group: population and crime rates | 2026-12-15 |
+| `roadway` | `hpms_2024` | 286,735 | 16 | src/ingestion/roadway/load.py | onboarding | Eshan | FHWA HPMS 2024 road sections (functional classes 1-4 and ramps), 37 counties | 2026-12-08 |
+| `roadway` | `tiger_edges_2024` | 4,029,596 | 33 | src/ingestion/roadway/load.py | onboarding | Eshan | TIGER/Line 2024 edges, 65 counties, every attribute | 2026-12-08 |
+| `roadway` | `tiger_edges_2024_analysis` | 3,186,892 | 7 | src/ingestion/roadway/sql/tiger_edges_analysis.sql | cleaning | Eshan | TIGER/Line 2024 edges, road and path edges only | 2026-12-08 |
+| `roadway` | `tiger_roads_2024` | 796,638 | 7 | src/ingestion/roadway/load.py | onboarding | Eshan | TIGER/Line 2024 roads, 37 counties, every attribute | 2026-12-08 |
+| `roadway` | `tiger_roads_2024_analysis` | 33,030 | 6 | src/ingestion/roadway/sql/tiger_roads_analysis.sql | cleaning | Eshan | TIGER/Line 2024 roads, highways and ramps only | 2026-12-08 |
+| `transit` | `gtfs_calendar` | 507 | 14 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS weekly service calendars, as published | 2026-12-08 |
+| `transit` | `gtfs_calendar_dates` | 4,416 | 7 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS service exceptions by date, as published | 2026-12-08 |
+| `transit` | `gtfs_files` | 193 | 7 | src/ingestion/transit/load.py | reference | Eshan | One row per GTFS file loaded: its feed and source zip | 2026-12-08 |
+| `transit` | `gtfs_frequencies` | 0 | 9 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS headway-based trips, as published (empty in the current feeds) | 2026-12-08 |
+| `transit` | `gtfs_routes` | 3,372 | 17 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS routes, as published | 2026-12-08 |
+| `transit` | `gtfs_stop_times` | 33,620,895 | 17 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS stop times, as published | 2026-12-08 |
+| `transit` | `gtfs_stops` | 132,239 | 22 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS stops, as published | 2026-12-08 |
+| `transit` | `gtfs_trips` | 779,376 | 24 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS trips, as published | 2026-12-08 |
+| `us_census_acs` | `bg_acs_5yr_2019_2023` | 242,335 | 695 | NeighborhoodScout repo: acs_update/acs_sql_refactor/acs_onboarding.ipynb | feature engineering | Jonathan | ACS 2019-2023 measures per block group | 2026-12-09 |
+| `us_census_acs` | `muni_acs_5yr_2019_2023` | 69,948 | 635 | NeighborhoodScout repo: acs_update/acs_sql_refactor/acs_onboarding.ipynb | feature engineering | Jonathan | ACS 2019-2023 measures per municipality | 2026-12-09 |
+| `us_census_decennial` | `bg_city_centers_dist` | 239,780 | 2 | NeighborhoodScout repo: acs_update/acs_sql_refactor/acs_onboarding.ipynb | feature engineering | Jonathan | Distance from each block group to city centers | 2026-12-10 |
+| `us_census_decennial` | `county_ct_msa_2020` | 3,224 | 16 | NeighborhoodScout repo: crime_update/ucr_sql_refactor/ucr_onboarding.ipynb | reference | Jonathan | County to state, Census Division and metro area | 2026-12-07 |
+| `us_census_lodes` | `block_jobs_2022` | 2,288,249 | 56 | NeighborhoodScout repo: lodes_update/lodes_sql_refactor/lodes_onboarding.ipynb | cleaning | Jonathan | LODES 2022 jobs per Census block; denominator only, never a predictor | 2026-12-11 |
+| `us_census_pop_estimates` | `block_place_2024` | 8,174,955 | 12 | NeighborhoodScout repo: population_update/pop_est_sql_refactor/pop_est_onboarding.ipynb | reference | Jonathan | 2020 Census block to its 2024 place, county subdivision and county | 2026-12-10 |
+| `us_census_pop_estimates` | `pop_rings_2024` | 239,392 | 33 | NeighborhoodScout repo: population_update/pop_est_sql_refactor/pop_est_onboarding.ipynb | feature engineering | Jonathan | Population and its 5-year change within 1/2 to 50 miles of each block group, 2024 | 2026-12-10 |
+| `work_eprashar` | `bg_clip_foreclosures` | 241,272 | 8 | src/regression_modelling/data_wrangling/sql/build/foreclosures.sql | feature engineering | Eshan | Foreclosures per block group | 2026-09-26 |
+| `work_eprashar` | `bg_clip_liens` | 241,272 | 7 | src/regression_modelling/data_wrangling/sql/build/liens.sql | feature engineering | Eshan | Liens per block group | 2026-09-26 |
+| `work_eprashar` | `bg_clip_transactions` | 241,272 | 7 | src/regression_modelling/data_wrangling/sql/build/transactions.sql | feature engineering | Eshan | Property transactions per block group | 2026-09-26 |
+| `work_eprashar` | `bg_convenience_stores` | 241,272 | 6 | src/regression_modelling/data_wrangling/sql/build/stores.sql | feature engineering | Eshan | Convenience stores per block group | 2026-09-26 |
+| `work_eprashar` | `bg_gas_stations` | 241,272 | 6 | src/regression_modelling/data_wrangling/sql/build/stores.sql | feature engineering | Eshan | Gas stations per block group | 2026-09-26 |
+| `work_eprashar` | `bg_imagery` | 241,362 | 7 | src/regression_modelling/data_wrangling/sql/build/imagery.sql | feature engineering | Eshan | Roof and parcel condition from aerial imagery per block group | 2026-08-27 |
+| `work_eprashar` | `bg_liquor_stores` | 241,272 | 6 | src/regression_modelling/data_wrangling/sql/build/stores.sql | feature engineering | Eshan | Liquor stores per block group | 2026-09-26 |
+| `work_eprashar` | `bg_pawn_shops` | 241,272 | 6 | src/regression_modelling/data_wrangling/sql/build/stores.sql | feature engineering | Eshan | Pawn shops per block group | 2026-10-01 |
+| `work_eprashar` | `bg_vacancy` | 241,456 | 7 | src/regression_modelling/data_wrangling/sql/build/vacancy.sql | feature engineering | Eshan | Vacant parcels per block group | 2026-09-26 |
+| `work_eprashar` | `convenience_stores_points` | 213,958 | 5 | src/regression_modelling/data_wrangling/sql/build/store_points.sql | cleaning | Eshan | Convenience stores as points, one row per property | 2026-09-26 |
+| `work_eprashar` | `gas_stations_points` | 121,970 | 5 | src/regression_modelling/data_wrangling/sql/build/store_points.sql | cleaning | Eshan | Gas stations as points, one row per property | 2026-09-26 |
+| `work_eprashar` | `liquor_stores_points` | 40,655 | 5 | src/regression_modelling/data_wrangling/sql/build/store_points.sql | cleaning | Eshan | Liquor stores as points, one row per property | 2026-09-26 |
