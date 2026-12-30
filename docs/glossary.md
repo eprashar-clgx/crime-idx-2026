@@ -33,8 +33,13 @@ code, docs, decks and discussion.
 - **incident data** — individual crime reports published by a city's police department
   (one row per reported crime, with a location and an offence code). This is what the
   model learns from; it is training data only, and national scoring does not need it.
-  *In code:* `data/raw/city_crime/{city}/`; loaded by `crime_blockgroup_mapping.crime`;
-  each city is a `CityConfig` in `CITIES`.
+  *In code:* `crime_incidents.<city>_<since>_<loaddate>` as published; cleaned in
+  `crime_features.stg_crime_incidents`; each city is a `CityConfig` in `CITIES`.
+- **BG crime counts** — cleaned incidents counted per block group and crime category, for
+  every block group in a model city plus outside ones with at least one incident. The step
+  before rates and the target.
+  *In code:* `crime_features.bg_crime_counts` (feature family `crime`, ADR 0025), read by
+  `build_bg_crime`; `CRIME_BACKEND` switches back to the frozen Python counts.
 - **7 primary crimes** — the crimes the index covers. Violent: murder, rape, robbery,
   assault. Property: burglary, larceny, motor-vehicle theft. **Vandalism is excluded**
   from every composite.
@@ -349,7 +354,7 @@ ADR 0007).
 - **`total_pt_ct`** — the incumbent's predicted weighted *current* total crime rate per
   block group (`ct` = "current", not census tract). Every crime category has a
   `*_pt_ct` column.
-  *In code:* `data/interim/bg_crime/{city}.parquet`; national source
+  *In code:* returned by `build_bg_crime`; national source
   `block_group_data.sav` keyed by `bg_key`.
 - **levelling (post-model reconciliation)** — moving a city's predictions up or down
   together so the city total matches its lagged agency crime. Changes level-sensitive
