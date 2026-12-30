@@ -1,165 +1,156 @@
 # End-to-end pipeline: sources to outputs
 
-The pipeline the SDAP team takes over, from each external source to the downstream tables:
-the **target state** first, then **where we are today**. Effort and cost are in #13
-(`docs/production/estimate.md`, in progress); this doc doesn't repeat them.
+The pipeline the SDAP team takes over, from each external source to the downstream tables,
+with what is built, in progress and not started. Effort and cost are in #13
+(`docs/production/estimate.md`, in progress); this doc doesn't repeat them. Where the code
+lives is in [`architecture.md`](architecture.md); every BigQuery table is in
+[`bigquery_table_log.md`](bigquery_table_log.md).
 
-- **Keep "Today" current.** When an issue lands, move its lane forward in the "Today"
-  diagram and update the source table. The target state changes only by decision
-  (`docs/decisions/`).
-- **Scope.** The diagrams show the inputs to the `selected_v1` predictor set and to the
+**Updating it** (part of every PR, [ADR 0030](decisions/0030-pipeline-status-and-slim-architecture.md)):
+
+1. Recolour the boxes your issue changes, and update the tables below if a source, a
+   language or a gap changed.
+2. Run `python3 scripts/pipeline_status.py --closing <your issue>`. It compares every box with
+   GitHub.
+3. Fix whatever it reports, including boxes for other issues. An issue can't turn its own box
+   yellow on `main` while it is still on a branch, so the next PR to merge does it.
+
+The boxes and arrows change only by decision (`docs/decisions/`).
+
+- **Scope.** The diagram shows the inputs to the `selected_v1` predictor set and to the
   prediction target. Sources we ingest but don't use in `selected_v1` are listed under
   [Other sources](#other-sources).
 - **`selected_v1` is not final.** `in_household_pct` is under compliance review (#23), and
   whether the lagged agency anchor is a predictor or a post-model levelling step is open
   (#24).
 
-Last checked against `main` at `f48b0bc` (2026-12-08).
-
 ## Stages
 
-| # | Stage | What happens | Code today |
+| # | Stage | What happens | Code |
 |---|---|---|---|
 | 1 | **Source** | A publisher releases the data, on its own cadence. | — |
 | 2 | **Ingestion** | Download → GCS (raw files as published) → BigQuery raw tables. No feature logic. | `src/ingestion/<source>/` (ADR 0014) |
-| 3 | **Feature engineering** | Raw tables → the BG crime target and the national BG predictor table → the model-ready table. | `crime_blockgroup_mapping`, `regression_modelling/data_wrangling`, `feature_engineering` |
+| 3 | **Feature engineering** | Raw tables → the BG crime target and the national BG predictor table → the model-ready table. | `src/features/<family>/` (ADR 0021). Until each port lands: `crime_blockgroup_mapping`, `regression_modelling/data_wrangling`, `feature_engineering` |
 | 4 | **Model training** | LOCO evaluation on the target pool, then the **final fit** on every eligible BG. | `regression_modelling/models` |
 | 5 | **Prediction** | Score every BG nationally (~242k) with the final fit. | — (gap) |
 | 6 | **Outputs** | Stored predictions and the **model artifact**, then the downstream tables. | — (gap) |
 
-## Target state
+## Pipeline and status
 
-After the remaining BigQuery loads (#21, #22, #43, #45) and the SQL port (#33, ADR 0015). Every
-lane runs: GCS → BigQuery raw tables → SQL features. Feature SQL lives in a top-level
-`src/features/` package writing to the `crime_features` dataset (#46, ADR 0021); the per-family
-ports are #47 (transit), #48 (roadway), #49 (crime counts) and #50 (crime target). Python remains only where ADR 0015
-allows it (see [Language per step](#language-per-step)). Stages 4–6 are drawn as they must
-exist, but how they run is still open (see [Open choices](#open-choices-for-stages-4-6)).
+| Colour | Status in the box | Meaning |
+|---|---|---|
+| Green | done | Built in its final form and merged |
+| Yellow | in progress | An issue is being worked on |
+| Yellow | partly built | Something exists, but not in its final form |
+| Red | not started | Nothing exists in its final form. In stage 3, today's Python still does the job |
+| Grey | — | Outside source; nothing for us to build |
 
-```mermaid
-flowchart LR
-    classDef ext fill:#eef,stroke:#669
-    classDef bq fill:#efe,stroke:#393
-    classDef py fill:#ffe,stroke:#aa3
-    classDef gap fill:#fee,stroke:#c33,stroke-dasharray:4 3
-
-    subgraph L1["City crime (training only)"]
-        S1["City portals<br/>(cities in CITIES)"]:::ext --> I1["GCS → crime_incidents<br/>raw + city config tables"]:::bq
-    end
-    subgraph L2["FBI UCR"]
-        S2["FBI UCR via Location Inc .sav"]:::ext --> I2["GCS → fbi_crime<br/>(#22)"]:::bq
-    end
-    subgraph L3["Location Inc demographics"]
-        S3["ACS 5-year, Census geography,<br/>population rings, POI proximity (.sav)"]:::ext --> I3["GCS → acs, census_geography,<br/>population_estimates, poi_proximity (#21)"]:::bq
-    end
-    subgraph L4["Target inputs"]
-        S4["NeighborhoodScout population, LODES,<br/>national *_pt_u rates"]:::ext --> I4["GCS → BigQuery (#43)"]:::bq
-    end
-    subgraph L9["Boundaries"]
-        S9["Census cartographic polygons<br/>(cb_2025 BGs, cb_2024 places)"]:::ext --> I9["GCS → crime_boundaries (#45)"]:::bq
-    end
-    subgraph L5["IDAP property + stores"]
-        S5["IDAP property records,<br/>firmographics (in-ecosystem)"]:::bq
-    end
-    subgraph L6["Imagery"]
-        S6["Vexcel aerial features<br/>(in-ecosystem)"]:::bq
-    end
-    subgraph L7["GTFS"]
-        S7["Agency GTFS feeds<br/>via Mobility Database"]:::ext --> I7["GCS → transit.gtfs_*"]:::bq
-    end
-    subgraph L8["Roadway"]
-        S8["TIGER/Line + FHWA HPMS"]:::ext --> I8["GCS → roadway raw +<br/>analysis tables"]:::bq
-    end
-
-    I1 --> TGT["SQL → crime_features: BG crime target<br/>(counts #49; rates, weighted score #50)"]:::bq
-    I4 --> TGT
-    I9 --> TGT
-    I9 --> FT
-    I4 -. "LODES: denominator / filter only,<br/>never a predictor (domain rule)" .-> TGT
-    I2 --> ANC["SQL: lagged agency anchor<br/>(#24: predictor or levelling)"]:::bq
-    I3 --> FT["SQL → crime_features: national BG<br/>predictor table, every BG"]:::bq
-    I4 --> FT
-    S5 --> FT
-    S6 --> FT
-    I7 --> FT
-    I8 --> FT
-    ANC --> MT
-    TGT --> MT["SQL: model-ready table<br/>(target pool BGs)"]:::bq
-    FT --> MT
-    MT --> LOCO["Python: LOCO evaluation"]:::py
-    LOCO --> FIT["Python: final fit"]:::gap
-    FIT --> ART["Model artifact<br/>(model + fitted values)"]:::gap
-    ART --> SCORE["Python: national scoring"]:::gap
-    FT --> SCORE
-    SCORE --> PRED["Stored BG predictions"]:::gap
-    PRED --> DOWN["Downstream tables<br/>(national index)"]:::gap
-```
-
-Legend: blue = external publisher; green = BigQuery (raw tables or SQL); yellow = Python;
-red dashed = doesn't exist yet. A `+agency` model reads the anchor; `selected_v1` alone
-doesn't (#24).
-
-## Today
-
-As of `f48b0bc`. City crime, GTFS and roadway are in BigQuery as raw tables, but their
-features are still built in Python from those tables until #33. Everything after the
-model-ready table runs inside notebooks.
+"Final form" is BigQuery SQL for features and Python for downloads, training and scoring
+(ADR 0015). The number in a box is its issue.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart LR
-    classDef ext fill:#eef,stroke:#669
-    classDef bq fill:#efe,stroke:#393
-    classDef py fill:#ffe,stroke:#aa3
-    classDef manual fill:#fdf,stroke:#939
-    classDef gap fill:#fee,stroke:#c33,stroke-dasharray:4 3
+    classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
+    classDef doing fill:#fff59d,stroke:#f9a825,color:#000
+    classDef todo fill:#ffcdd2,stroke:#c62828,color:#000
+    classDef source fill:#eceff1,stroke:#78909c,color:#000
+    classDef stage fill:none,stroke:#90a4ae
 
-    subgraph L1["City crime (#26 done, ADR 0019)"]
-        S1["City portals"]:::ext --> D1["manual download → GCS"]:::manual --> I1["crime_incidents raw +<br/>city config tables"]:::bq --> F1["Python: build_bg_crime<br/>→ bg_crime/{city}.parquet"]:::py
-    end
-    subgraph L2["FBI UCR (#22 open)"]
-        S2["Location Inc ucr_*.sav on GCS"]:::ext --> F2["Python: read_sav_from_gcs<br/>→ lagged_agency_anchor.parquet"]:::py
-    end
-    subgraph L3["Location Inc demographics (#21 open)"]
-        S3["Location Inc .sav on GCS"]:::ext --> F3["Python: build_demographic_features<br/>→ demographic.parquet"]:::py
-    end
-    subgraph L4["Target inputs (#43, #45 open)"]
-        S4["local files: cb_* boundaries, NeighborhoodScout .sav,<br/>LODES csv; *_pt_u hardcoded"]:::manual --> F4["Python: boundaries, rates"]:::py
-    end
-    subgraph L5["IDAP property + stores"]
-        S5["IDAP prd views"]:::bq --> B5["SQL build, run by hand<br/>→ work_eprashar staging"]:::manual --> F5["pull_source → Parquet"]:::py
-    end
-    subgraph L6["Imagery"]
-        S6["Vexcel prd view"]:::bq --> B6["SQL build, run by hand<br/>→ work_eprashar staging"]:::manual --> F6["pull_source → Parquet"]:::py
-    end
-    subgraph L7["GTFS (#27 done, ADR 0018)"]
-        S7["Mobility Database"]:::ext --> D7["manual download → GCS"]:::manual --> I7["transit.gtfs_*"]:::bq --> F7["Python: gtfs-kit build<br/>→ transit.parquet (model cities)"]:::py
-    end
-    subgraph L8["Roadway (#28 done, ADR 0016)"]
-        S8["TIGER + HPMS"]:::ext --> D8["download.py, run by hand → GCS"]:::manual --> I8["roadway raw +<br/>analysis tables"]:::bq --> F8["Python: build_all_roadway<br/>→ roadway.parquet (model cities)"]:::py
+    subgraph SRC["1. Sources"]
+        S1["City police portals"]:::source
+        S2["Census cartographic polygons"]:::source
+        S3["Agency GTFS feeds<br/>via Mobility Database"]:::source
+        S4["TIGER/Line and<br/>FHWA HPMS roads"]:::source
+        S5["ACS, Census geography,<br/>population rings, city centers"]:::source
+        S6["NeighborhoodScout population,<br/>LODES jobs"]:::source
+        S7["FBI UCR"]:::source
+        S8["IDAP property and stores"]:::source
+        S9["Vexcel aerial imagery"]:::source
     end
 
-    F1 --> TGT["bg_crime target<br/>(local Parquet)"]:::py
-    F4 --> TGT
-    F4 -. "LODES: denominator / filter only,<br/>never a predictor (domain rule)" .-> TGT
-    F3 --> FT["assemble_features<br/>→ bg_predictors.parquet (local)"]:::py
-    F4 --> NB["Python: neighbourhood<br/>→ neighbourhood.parquet"]:::py
-    F3 --> NB
-    F5 --> NB
-    NB --> FT
-    F5 --> FT
-    F6 --> FT
-    F7 --> FT
-    F8 --> FT
-    TGT --> MT["build_model_table<br/>→ {city}_model_table.parquet"]:::py
-    FT --> MT
-    F2 --> MT
-    MT --> LOCO["notebooks 02 / 05:<br/>LOCO (run_cv, run_loco_parallel)"]:::py
-    LOCO --> LOG["experiment log<br/>(held-out predictions only)"]:::py
-    LOCO --> FIT["final fit"]:::gap --> ART["model artifact"]:::gap --> SCORE["national scoring"]:::gap --> PRED["stored predictions"]:::gap --> DOWN["downstream tables"]:::gap
+    subgraph ING["2. Ingestion: GCS to BigQuery raw tables"]
+        DL["Python: download scripts,<br/>publisher to GCS (#32)<br/>partly built"]:::doing
+        I1["crime_incidents:<br/>raw and city config tables (#26)<br/>done"]:::done
+        I2["crime_boundaries (#45)<br/>done"]:::done
+        I3["transit.gtfs_* (#27)<br/>done"]:::done
+        I4["roadway raw and<br/>analysis tables (#28)<br/>done"]:::done
+        I5["us_census_acs, us_census_decennial,<br/>us_census_pop_estimates:<br/>loaded; code to move here (#61)<br/>partly built"]:::doing
+        I6["neighborhood_scout, us_census_lodes:<br/>loaded; code to move here (#61)<br/>partly built"]:::doing
+        I7["fbi_crime 2024 tables:<br/>loaded, not checked (#22, #55)<br/>partly built"]:::doing
+        I8["National crime rates<br/>config table (#50)<br/>not started"]:::todo
+    end
+
+    subgraph FEAT["3. Feature engineering: SQL to crime_features"]
+        F1["In-city block groups:<br/>stg_city_bgs (#54)<br/>done"]:::done
+        F2["Crime cleaning and<br/>BG counts (#49)<br/>in progress"]:::doing
+        F3["Crime rates, weighted scores,<br/>BG crime target (#50)<br/>not started"]:::todo
+        F4["Transit (#47)<br/>in progress"]:::doing
+        F5["Roadway (#48)<br/>in progress"]:::doing
+        F6["Demographics (#60)<br/>not started"]:::todo
+        F7["Store points: in work_eprashar,<br/>to be moved (#68)<br/>partly built"]:::doing
+        F8["Property, store counts, imagery:<br/>SQL in work_eprashar,<br/>to be moved (#33)<br/>partly built"]:::doing
+        F9["Neighbour averages and<br/>store densities (#33)<br/>not started"]:::todo
+        F10["Lagged agency anchor (#33):<br/>predictor or levelling, see #24<br/>not started"]:::todo
+        F11["National BG predictor table<br/>with model-form transforms (#33)<br/>not started"]:::todo
+        F12["Model-ready table:<br/>target pool BGs (#33)<br/>not started"]:::todo
+    end
+
+    subgraph FIT["4. Training"]
+        T1["Python: LOCO evaluation<br/>done"]:::done
+        T2["Python: final fit<br/>no issue yet<br/>not started"]:::todo
+    end
+
+    subgraph OUT["5-6. Prediction and outputs"]
+        O1["Model artifact: model<br/>and fitted values<br/>no issue yet<br/>not started"]:::todo
+        O2["Python: national scoring<br/>no issue yet<br/>not started"]:::todo
+        O3["Stored BG predictions<br/>no issue yet<br/>not started"]:::todo
+        O4["Downstream tables:<br/>national index<br/>no issue yet<br/>not started"]:::todo
+    end
+
+    S1 & S2 & S3 & S4 --> DL
+    DL --> I1 & I2 & I3 & I4
+    S5 --> I5
+    S6 --> I6
+    S7 --> I7
+    I1 --> F2
+    I2 --> F1
+    I2 --> F9
+    F1 --> F2 & F4 & F5
+    F2 --> F3
+    I6 --> F3
+    I8 --> F3
+    I3 --> F4
+    F7 --> F4
+    I4 --> F5
+    I5 --> F6
+    S8 --> F7 & F8
+    S9 --> F8
+    F6 & F8 --> F9
+    F4 & F5 & F6 & F8 & F9 --> F11
+    I7 --> F10
+    F3 & F10 & F11 --> F12
+    F12 --> T1 --> T2 --> O1 --> O2 --> O3 --> O4
+    F11 --> O2
+
+    class SRC,ING,FEAT,FIT,OUT stage
 ```
 
-Legend as above; pink = a manual step. Every Parquet file is under the VM's `data/`
-(`data/interim`, `data/processed`), not in shared storage.
+- **LODES jobs** are a denominator and filter for the target only, never a predictor (domain
+  rule).
+- **The lagged agency anchor** feeds only a `+agency` model; `selected_v1` alone doesn't read
+  it (#24).
+- **Stages 4–6** are drawn as they must exist. How they run is still open (see
+  [Open choices](#open-choices-for-stages-46)).
+
+### How it runs today
+
+- **Downloads** are by hand, except the roadway script (`ingestion.roadway.download`).
+- **Features** not yet ported are built in Python on the VM. The property, store and imagery
+  SQL is run by hand into `work_eprashar`, then pulled. Results are Parquet files under
+  `data/interim` and `data/processed`, not in shared storage.
+- **Training** runs in notebooks `02` and `05`. The experiment log keeps held-out predictions
+  only; no fitted model is saved, and nothing is scored nationally.
 
 ## Source table
 
@@ -174,17 +165,17 @@ in `clgx-gis-app-dev-06e3` unless a project is named.
 | Source | Owner | Update frequency (publisher) | Our snapshot | GCS path | BigQuery table(s) | Loader issue | Refresh effort |
 |---|---|---|---|---|---|---|---|
 | City crime incidents | external (city police departments) | per portal, mostly daily; see [City portals](#city-portals) | download dates not recorded; GCS copy loaded 2026-12-08 (`SNAPSHOT`); model year 2025 (`TARGET_YEAR`) | `…/crime/2025/data/raw/city_crime/` | `crime_incidents.<city>_<year>_<snapshot>`; `city_config`, `city_code_map`, `city_refine_patterns`, `city_drop_points` | #26 (done, ADR 0019) | M: one download per portal; schemas drift |
-| FBI UCR agency crime (lagged agency anchor) | Location Inc, from FBI UCR | FBI: annual "Reported Crimes in the Nation", August of Y+1 (2025 data on 2026-08-14) [^fbi]; Location Inc cycle to confirm | `UCR_YEAR = 2024` files | `…/crime/{year}/ucr_crosswalk.sav`, `ucr_us.sav`, `ucr_history.sav` | `fbi_crime` (layout to agree, #22) | #22 (open, P2) | M: agency crosswalk; agencies that don't report |
-| ACS 5-year demographics | Location Inc, from Census ACS | annual, December; the 2020–2024 release slipped to 2026-01-29 [^acs] | `acs/5/2023` vintage | `…/demographic/acs/5/{year}/bg_acs.sav` | `acs.bg_acs_<yr>` (planned) | #21 (open, P1) | L |
-| Census geography (division, 2010→2020 BG crosswalk) | Location Inc, from Census | static until the 2030 Census (to confirm) | 2020 geography | `…/demographic/census/2020/county_ct_msa.sav`, `bg_bg_crosswalk.sav` | `census_geography.*` (planned) | #21 | L |
-| Population rings (`pop_est_5mile`, `pop_ch_1mile`) | Location Inc; upstream to confirm (likely Census PEP) | PEP: annual; city and town estimates in May of Y+1 [^pep]; Location Inc cycle to confirm | `population_estimates/2024` | `…/demographic/population_estimates/{year}/pop_rings.sav` | `population_estimates.pop_rings_<yr>` (planned) | #21 | L |
-| POI proximity (`city_centers_dist` only) | Location Inc; upstream to confirm | to confirm | vintage unknown; 2010 BG geography | `…/demographic/proximity/bg_poi_walk_drive_counts.sav` | `poi_proximity.bg_poi_walk_drive_counts` (planned) | #21 | M: upstream and units undocumented |
-| Population (target denominator) | Location Inc (NeighborhoodScout model file) | to confirm [^ns] | 2025 Q4 (`location_inc_ns4_2025q4_block_group_data.sav`) | none; local `data/raw/neighborhood_scout/` | planned | #43 (open, P1) | L |
-| LODES workplace jobs | external (Census LEHD), via Location Inc | to confirm: files appear yearly in Oct–Dec, ~22 months after the data year [^lodes] | WAC 2022 | none; local `data/raw/lodes/` | planned | #43 | L. Denominator and filter only, never a predictor |
-| National `*_pt_u` rates | carrier evals dataset (`docs/weightage_methodology.md` §2) | to confirm | hardcoded `NATIONAL_PT_U_RATES` | none | planned | #43 | L |
-| BG and place boundaries | external (Census cartographic boundary files) | annual; to confirm: files appear in April of Y+1 [^cb] | BG `cb_2025`, place `cb_2024` | none; local `data/raw/boundaries/` | planned: `crime_boundaries` (#45). The IDAP SQL reads `boundary.census_blockgroup` (TIGER/Line, see [gap 10](#gaps)) | #45 (open) | L |
+| FBI UCR agency crime (lagged agency anchor) | Location Inc, from FBI UCR | FBI: annual "Reported Crimes in the Nation", August of Y+1 (2025 data on 2026-08-14) [^fbi]; Location Inc cycle to confirm | `UCR_YEAR = 2024` files | `…/crime/{year}/ucr_crosswalk.sav`, `ucr_us.sav`, `ucr_history.sav` | `fbi_crime.ucr_crosswalk_2024`, `ucr_us_2024`, `ucr_history_2024` (loaded by Jonathan, not yet compared with the `.sav` files) | #22, #55 (open, P2) | M: agency crosswalk; agencies that don't report |
+| ACS 5-year demographics | Location Inc, from Census ACS | annual, December; the 2020–2024 release slipped to 2026-01-29 [^acs] | `acs/5/2023` vintage | `…/demographic/acs/5/{year}/bg_acs.sav` | `us_census_acs.bg_acs_5yr_2019_2023` | loaded by Jonathan; code moves in #61 | L |
+| Census geography (division, 2010→2020 BG crosswalk) | Location Inc, from Census | static until the 2030 Census (to confirm) | 2020 geography | `…/demographic/census/2020/county_ct_msa.sav`, `bg_bg_crosswalk.sav` | `us_census_decennial.county_ct_msa_2020`; the BG crosswalk is already applied in `bg_city_centers_dist` | loaded by Jonathan; code moves in #61 | L |
+| Population rings (`pop_est_5mile`, `pop_ch_1mile`) | Location Inc; upstream to confirm (likely Census PEP) | PEP: annual; city and town estimates in May of Y+1 [^pep]; Location Inc cycle to confirm | `population_estimates/2024` | `…/demographic/population_estimates/{year}/pop_rings.sav` | `us_census_pop_estimates.pop_rings_2024` | loaded by Jonathan; code moves in #61 | L |
+| POI proximity (`city_centers_dist` only) | Location Inc; upstream to confirm | to confirm | vintage unknown; 2010 BG geography | `…/demographic/proximity/bg_poi_walk_drive_counts.sav` | `us_census_decennial.bg_city_centers_dist` (2020 BGs) | loaded by Jonathan; code moves in #61 | M: upstream and units undocumented |
+| Population (target denominator) | Location Inc (NeighborhoodScout model file) | to confirm [^ns] | 2025 Q4 (`location_inc_ns4_2025q4_block_group_data.sav`) | none; local `data/raw/neighborhood_scout/` | `neighborhood_scout.block_group_data_2024` | loaded by Jonathan; code moves in #61 | L |
+| LODES workplace jobs | external (Census LEHD), via Location Inc | to confirm: files appear yearly in Oct–Dec, ~22 months after the data year [^lodes] | WAC 2022 | none; local `data/raw/lodes/` | `us_census_lodes.block_jobs_2022` (block grain) | loaded by Jonathan; code moves in #61 | L. Denominator and filter only, never a predictor |
+| National `*_pt_u` rates | carrier evals dataset (`docs/weightage_methodology.md` §2) | to confirm | hardcoded `NATIONAL_PT_U_RATES` | none | planned config table | #50 (open, P1) | L |
+| BG and place boundaries | external (Census cartographic boundary files) | annual; to confirm: files appear in April of Y+1 [^cb] | BG `cb_2025`, place `cb_2024` | `…/crime/2025/data/raw/boundaries/` | `crime_boundaries.cb_bg_2025`, `cb_place_2024`. The IDAP SQL reads `boundary.census_blockgroup` (TIGER/Line, see [gap 10](#gaps)) | #45 (done, ADR 0020) | L |
 | Property distress (vacancy, liens, foreclosures, transactions) | in-ecosystem (IDAP, `clgx-idap-bigquery-prd-a990`) | internal; to confirm | live views at build time; liens, foreclosures and transactions 2020–2024 | none | sources: `edr_pmd_property_pipeline.vw_address_connect`, `vw_parcel_to_address`; `edr_ent_property_fulfillment.vw_transaction_v1`; `edr_ent_property_transactions.vw_involuntary_liens_lien`. Built: `work_eprashar.bg_vacancy`, `bg_clip_liens`, `bg_clip_foreclosures`, `bg_clip_transactions` | none needed | L to rerun; needs prd access ([gap 6](#gaps)) |
-| Store counts (convenience, gas, liquor) | in-ecosystem (IDAP firmographics) | internal; to confirm | live view at build time | none | source: `edr_ent_property_firmographics.vw_edr_firmographics_enterprise`. Built: `work_eprashar.bg_<store>` | none needed | L |
+| Store counts (convenience, gas, liquor) | in-ecosystem (IDAP firmographics) | internal; to confirm | live view at build time | none | source: `edr_ent_property_firmographics.vw_edr_firmographics_enterprise`. Built: `work_eprashar.bg_<store>`; points in `<store>_points`, moving to `crime_points_of_interest` (#68) | none needed | L |
 | Imagery (`roof_condition_avg`, `hardscapes_pct_avg`) | in-ecosystem (Vexcel, `clgx-idap-iefd-app-prd-ec54`) | internal; to confirm | live view at build time | none | source: `edr_ent_property_aerial_features.vw_vexcel_all_join_classes_structures`. Built: `work_eprashar.bg_imagery` | none needed | L |
 | Parcel → BG crosswalk (property, stores, imagery) | in-ecosystem | to confirm | to confirm | none | `boundary.NS_pcl_universe_xref` | none needed | L |
 | GTFS transit feeds | external (transit agencies, via Mobility Database) | Mobility Database checks each feed daily; agencies publish when schedules change, with no fixed cadence [^mdb] | GCS copy 2026-10-02; each feed's date in `feed_snapshot` | `…/crime/2025/data/raw/transit/` | `transit.gtfs_*`, `transit.gtfs_files` | #27 (done, ADR 0018) | M: one feed per agency; national GTFS needs many more |
@@ -254,8 +245,9 @@ where BigQuery can't do the job.
 | Reproject coordinates | Python at load (`ingestion.bigquery.to_bq_frame`) | same | `GEOGRAPHY` is WGS84 only, with no transform function (Sacramento, Columbus, Dallas). |
 | Crime cleaning, category mapping, BG spatial join | Python (`load_crime_data`, `sjoin_crimes_to_bgs`) | SQL in `src/features/` (#49) | — |
 | Rates, weighted score, target | Python (`rates`, `scores`, `make_target`) | SQL in `src/features/` (#50) | — |
-| Property, stores, imagery | SQL build + Python pull | SQL | — |
-| Demographics (ACS, rings, distance to centre) | Python (`features.py`) | SQL in `src/features/` (#21 loads; port under #33) | — |
+| In-city block-group label | SQL (`features/city`, #54) | same | — |
+| Property, stores, imagery | SQL build + Python pull | SQL in `src/features/` (under #33) | — |
+| Demographics (ACS, rings, distance to centre) | Python (`features.py`) | SQL in `src/features/` (#60) | — |
 | Transit, roadway, neighbourhood features | Python (gtfs-kit, geopandas) | SQL in `src/features/` (transit #47, roadway #48; neighbourhood under #33) | — |
 | Model-form transforms | Python (`apply_transforms`) | SQL, applying stored values | Values fitted on training data (e.g. the `_logc` centring mean) are computed in Python at fit time and stored with the model. |
 | LOCO evaluation, final fit | Python (LightGBM, scikit-learn) | Python | Model training. |

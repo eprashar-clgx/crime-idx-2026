@@ -4,7 +4,7 @@ Living plan for exploring candidate predictors, testing SQL against BQ, checking
 distributions, assessing data-gathering feasibility, and iterating engineered
 features in city crime regressions. Update this file as work progresses.
 
-> Fits the existing pipeline (`docs/architecture.md`): registry -> cache ->
+> Fits the existing pipeline (`docs/end_to_end_pipeline.md`): registry -> cache ->
 > model table -> regression, with EDA->features and diagnostics->spec loops.
 
 ## Phases

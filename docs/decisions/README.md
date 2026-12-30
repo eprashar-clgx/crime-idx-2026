@@ -44,6 +44,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0022](0022-in-city-block-group-label-in-sql.md) | In-city block-group label built in SQL (`crime_features.stg_city_bgs`, family `city`) | Accepted | 2026-12-23 | — | #54 |
 | [0026](0026-bigquery-table-log.md) | Every BigQuery table is logged in `docs/bigquery_table_log.md`; updating it is part of every PR | Accepted | 2026-12-30 | — | #62 |
 | [0027](0027-measure-before-deciding.md) | Measure before deciding: options carry their measured size and model effect (amends 0017) | Accepted | 2026-12-30 | — | #64 |
+| [0030](0030-pipeline-status-and-slim-architecture.md) | Pipeline diagram shows build status and is updated in every PR; `architecture.md` keeps only the code map | Accepted | 2026-12-30 | — | #70 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
 separate record.

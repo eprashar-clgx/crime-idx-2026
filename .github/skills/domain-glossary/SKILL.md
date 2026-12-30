@@ -5,7 +5,7 @@ description: Maintain and apply the repo's shared vocabulary in docs/glossary.md
 
 # Domain glossary
 
-`docs/glossary.md` is the single source of truth for domain vocabulary: data sources, geography, features, training, metrics, outputs and compliance terms. It is written for product managers as well as developers: each term has a plain-English definition and an *In code:* line. Its **Terms to avoid** table lists aliases that are always wrong, and the linter checks for them. Module layout and design vocabulary live in `docs/architecture.md`, not the glossary.
+`docs/glossary.md` is the single source of truth for domain vocabulary: data sources, geography, features, training, metrics, outputs and compliance terms. It is written for product managers as well as developers: each term has a plain-English definition and an *In code:* line. Its **Terms to avoid** table lists aliases that are always wrong, and the linter checks for them. Module layout and design principles live in `docs/architecture.md`, not the glossary.
 
 ## Apply (every time you write or review)
 
