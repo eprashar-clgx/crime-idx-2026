@@ -27,7 +27,7 @@ src/
   ingestion/                  # LAYER: source -> GCS -> BigQuery (ADR 0014)
     constants.py              #   INGEST_SOURCES: publisher, cadence, tables, snapshot
     bigquery.py               #   shared client and rerunnable loads
-    <source>/                 #   one per source: load.py, optional download.py and sql/
+    <source>/                 #   one per source: load.py, optional download.py
   features/                   # LAYER: feature SQL -> crime_features (ADR 0015, 0021)
     constants.py              #   FEATURE_FAMILIES and the SQL placeholders
     runner.py                 #   python -m features <family>

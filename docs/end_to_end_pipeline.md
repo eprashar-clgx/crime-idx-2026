@@ -86,7 +86,7 @@ flowchart LR
         F2["Crime cleaning and BG counts:<br/>stg_crime_incidents,<br/>bg_crime_counts (#49)<br/>done"]:::done
         F3["Crime rates, weighted scores,<br/>BG crime target (#50)<br/>not started"]:::todo
         F4["Transit (#47)<br/>done"]:::done
-        F5["Roadway (#48)<br/>in progress"]:::doing
+        F5["Roadway (#48)<br/>done"]:::done
         F6["Demographics (#60)<br/>not started"]:::todo
         F7["Store points: in work_eprashar,<br/>to be moved (#68)<br/>partly built"]:::doing
         F8["Property, store counts, imagery:<br/>SQL in work_eprashar,<br/>to be moved (#33)<br/>partly built"]:::doing
@@ -268,7 +268,8 @@ where BigQuery can't do the job.
 | Property, stores, imagery | SQL build + Python pull | SQL in `src/features/` (under #33) | — |
 | Demographics (ACS, rings, distance to centre) | Python (`features.py`) | SQL in `src/features/` (#60) | — |
 | Transit features | SQL in `src/features/transit/` (#47) | same | — |
-| Roadway, neighbourhood features | Python (geopandas) | SQL in `src/features/` (roadway #48; neighbourhood under #33) | — |
+| Roadway features | SQL in `src/features/roadway/` (#48) | same | — |
+| Neighbourhood features | Python (geopandas) | SQL in `src/features/` (under #33) | — |
 | Model-form transforms | Python (`apply_transforms`) | SQL, applying stored values | Values fitted on training data (e.g. the `_logc` centring mean) are computed in Python at fit time and stored with the model. |
 | LOCO evaluation, final fit | Python (LightGBM, scikit-learn) | Python | Model training. |
 | National scoring | — | Python | Prediction with the fitted model. |

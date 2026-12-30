@@ -37,13 +37,20 @@ If you add a dataset, add it to `OWNED_DATASETS` in the script.
 | `crime_boundaries` | `cb_bg_2025` | 242,298 | 12 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic block-group polygons, 2025, national | 2026-12-08 |
 | `crime_boundaries` | `cb_place_2024` | 32,612 | 13 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic place polygons, 2024, national | 2026-12-08 |
 | `crime_features` | `bg_crime_counts` | 22,772 | 17 | src/features/crime/02_counts.sql | feature engineering | Eshan | Incident counts by category for every block group in each model city, plus outside block groups with at least one incident | 2026-12-30 |
+| `crime_features` | `bg_roadway` | 20,439 | 9 | src/features/roadway/06_bg_roadway.sql | feature engineering | Eshan | Roadway predictors per in-city block group (TIGER/Line 2024, HPMS 2024) | 2026-12-30 |
 | `crime_features` | `bg_transit` | 20,439 | 12 | src/features/transit/06_bg.sql | feature engineering | Eshan | Transit predictors for each block group in the model cities | 2026-12-30 |
 | `crime_features` | `legacy_city` | 224,480 | 3 | scripts/diff_city_bgs.py | validation | Eshan | Python in-city labels, kept to compare with stg_city_bgs | 2026-12-23 |
 | `crime_features` | `legacy_crime_counts` | 22,772 | 16 | scripts/diff_crime_counts.py | validation | Eshan | Python crime counts, kept to compare with bg_crime_counts | 2026-12-30 |
+| `crime_features` | `legacy_roadway` | 20,439 | 9 | scripts/diff_roadway.py | validation | Eshan | Python roadway predictors, kept to compare with bg_roadway | 2026-12-30 |
 | `crime_features` | `legacy_transit` | 20,439 | 12 | scripts/diff_transit.py | validation | Eshan | Python transit predictors, kept to compare with bg_transit | 2026-12-30 |
 | `crime_features` | `stg_city_bgs` | 224,480 | 3 | src/features/city/01_bgs.sql | cleaning | Eshan | Every block group in each model city's state, flagged in or out of the city | 2026-12-23 |
 | `crime_features` | `stg_crime_incidents` | 2,240,389 | 8 | src/features/crime/01_incidents.sql | cleaning | Eshan | Cleaned incidents for all model cities, with block group and crime category | 2026-12-30 |
 | `crime_features` | `stg_crime_step_counts` | 20 | 10 | src/features/crime/01_incidents.sql | validation | Eshan | Rows left after each cleaning step, per city, to compare with the Python | 2026-12-30 |
+| `crime_features` | `stg_roadway_city_counties` | 37 | 3 | src/features/roadway/03_city_counties.sql | cleaning | Eshan | Counties holding each model city's block groups; limits which roads and junctions each city reads | 2026-12-30 |
+| `crime_features` | `stg_roadway_junctions` | 1,302,650 | 5 | src/features/roadway/05_junctions.sql | cleaning | Eshan | TIGER/Line 2024 street junctions (degree >= 3), degree counted within each county file. One row per node per county | 2026-12-30 |
+| `crime_features` | `stg_roadway_street_nodes` | 2,261,464 | 4 | src/features/roadway/04_street_nodes.sql | cleaning | Eshan | TIGER/Line 2024 street nodes with their degree over all loaded counties. One row per node | 2026-12-30 |
+| `crime_features` | `stg_roadway_tiger_edges` | 3,186,892 | 7 | src/features/roadway/02_tiger_edges.sql | cleaning | Eshan | TIGER/Line 2024 EDGES, road/path edges (MTFCC S1xxx) only. One row per edge per county file | 2026-12-30 |
+| `crime_features` | `stg_roadway_tiger_roads` | 33,030 | 6 | src/features/roadway/01_tiger_roads.sql | cleaning | Eshan | TIGER/Line 2024 ROADS, MTFCC S1100/S1200/S1630 only. One row per road per county file | 2026-12-30 |
 | `crime_features` | `stg_transit_feed_stops` | 126,297 | 11 | src/features/transit/03_feed_stops.sql | cleaning | Eshan | Stops merged into their parent station, within each feed | 2026-12-30 |
 | `crime_features` | `stg_transit_risky` | 125,232 | 5 | src/features/transit/05_risky.sql | cleaning | Eshan | Whether each stop is within 150 m of a convenience or liquor store | 2026-12-30 |
 | `crime_features` | `stg_transit_service_date` | 32 | 4 | src/features/transit/01_service_date.sql | cleaning | Eshan | The weekday used to represent each feed, near 2025-06-04 | 2026-12-30 |
@@ -83,9 +90,9 @@ If you add a dataset, add it to `OWNED_DATASETS` in the script.
 | `neighborhood_scout` | `block_group_data_2024` | 300,363 | 45 | NeighborhoodScout repo: ucr_onboarding.ipynb or acs_onboarding.ipynb | onboarding | Jonathan | NeighborhoodScout 2024 release per block group: population and crime rates | 2026-12-15 |
 | `roadway` | `hpms_2024` | 286,735 | 16 | src/ingestion/roadway/load.py | onboarding | Eshan | FHWA HPMS 2024 road sections (functional classes 1-4 and ramps), 37 counties | 2026-12-08 |
 | `roadway` | `tiger_edges_2024` | 4,029,596 | 33 | src/ingestion/roadway/load.py | onboarding | Eshan | TIGER/Line 2024 edges, 65 counties, every attribute | 2026-12-08 |
-| `roadway` | `tiger_edges_2024_analysis` | 3,186,892 | 7 | src/ingestion/roadway/sql/tiger_edges_analysis.sql | cleaning | Eshan | TIGER/Line 2024 edges, road and path edges only | 2026-12-08 |
+| `roadway` | `tiger_edges_2024_analysis` | 3,186,892 | 7 | src/features/roadway/02_tiger_edges.sql | cleaning | Eshan | TIGER/Line 2024 edges, road and path edges only | 2026-12-08 |
 | `roadway` | `tiger_roads_2024` | 796,638 | 7 | src/ingestion/roadway/load.py | onboarding | Eshan | TIGER/Line 2024 roads, 37 counties, every attribute | 2026-12-08 |
-| `roadway` | `tiger_roads_2024_analysis` | 33,030 | 6 | src/ingestion/roadway/sql/tiger_roads_analysis.sql | cleaning | Eshan | TIGER/Line 2024 roads, highways and ramps only | 2026-12-08 |
+| `roadway` | `tiger_roads_2024_analysis` | 33,030 | 6 | src/features/roadway/01_tiger_roads.sql | cleaning | Eshan | TIGER/Line 2024 roads, highways and ramps only | 2026-12-08 |
 | `transit` | `gtfs_calendar` | 507 | 14 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS weekly service calendars, as published | 2026-12-08 |
 | `transit` | `gtfs_calendar_dates` | 4,416 | 7 | src/ingestion/transit/load.py | onboarding | Eshan | GTFS service exceptions by date, as published | 2026-12-08 |
 | `transit` | `gtfs_files` | 193 | 7 | src/ingestion/transit/load.py | reference | Eshan | One row per GTFS file loaded: its feed and source zip | 2026-12-08 |
