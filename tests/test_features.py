@@ -134,3 +134,78 @@ def test_pull_source_features_backend_reads_bg_table_and_caches(tmp_path, monkey
     assert sources.pull_source(src)["geoid"].tolist() == ["a"]
     assert sources.pull_source(src)["geoid"].tolist() == ["a"]
     assert calls == ["roadway"]
+
+
+@pytest.fixture
+def bg_crime_env(tmp_path, monkeypatch):
+    from regression_modelling.data_wrangling import dataset
+
+    counts = pd.DataFrame({"city": ["x", "x", "y"], "geoid": ["b", "a", "c"],
+                           "county_fips": ["0", "0", "0"],
+                           "within_city": pd.array([True, False, True], dtype="boolean"),
+                           "total_count": pd.array([2, 1, 9], dtype="Int64")})
+    monkeypatch.setattr(dataset, "INTERIM_DIR", tmp_path)
+    monkeypatch.setattr(dataset, "read_bg", lambda family: counts)
+    monkeypatch.setattr(dataset, "_python_bg_counts", lambda city, refresh: pd.DataFrame(
+        {"geoid": ["a"], "within_city": [True], "total_count": [7.0]}))
+    monkeypatch.setattr(dataset, "load_model_data", lambda bg: None)
+    monkeypatch.setattr(dataset, "merge_model_with_actuals", lambda bg, crisk: bg)
+    monkeypatch.setattr(dataset, "load_lodes_bg", lambda: None)
+    monkeypatch.setattr(dataset, "normalize_actuals", lambda df, lodes_bg: df)
+    return dataset
+
+
+def test_bg_crime_backends_read_their_own_counts_and_caches(bg_crime_env):
+    for _ in range(2):   # the second pass reads each backend's cache
+        sql = bg_crime_env.build_bg_crime("x", backend="features")
+        py = bg_crime_env.build_bg_crime("x", backend="python")
+        assert sql["geoid"].tolist() == ["a", "b"] and sql["total_count"].tolist() == [1.0, 2.0]
+        assert sql["within_city"].dtype == bool and "county_fips" not in sql
+        assert py["total_count"].tolist() == [7.0]
+
+
+def test_bg_crime_rejects_unknown_backend_and_missing_city(bg_crime_env):
+    with pytest.raises(ValueError, match="unknown crime backend"):
+        bg_crime_env.build_bg_crime("x", backend="sql")
+    with pytest.raises(ValueError, match="no rows for z"):
+        bg_crime_env.build_bg_crime("z", backend="features")
+
+
+def test_incumbent_is_scored_on_the_default_backend_counts(monkeypatch):
+    from crime_blockgroup_mapping.scores import PRIMARY_CRIMES
+    from regression_modelling.models import incumbent
+
+    bg = pd.DataFrame({"geoid": ["a", "b"], "within_city": [True, False], "population": [900, 900],
+                       "property_pt_ct": [3.0, 4.0], **{f"{c}_rate": [1.0, 1.0] for c in PRIMARY_CRIMES}})
+    monkeypatch.setattr(incumbent, "build_bg_crime", lambda city: bg)
+    run = incumbent.existing_model_run("wprop", cities=["x"])
+    assert run.scored["y_pred"].tolist() == [np.log1p(3.0)]
+
+
+# --- crime family (#49) ---
+
+def test_crime_steps_render_in_order_into_the_target_dataset():
+    steps = plan("crime", features_dataset="scratch")
+    assert [s.name for s, _ in steps] == ["incidents", "counts"]
+    for (_, sql), table in zip(steps, ("stg_crime_incidents", "bg_crime_counts")):
+        assert f"`{SQL_DEFAULTS['bq_project']}.scratch.{table}`" in sql
+        assert "crime_features" not in sql
+
+
+def test_crime_diff_steps_carry_forward_the_steps_a_city_skips(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import diff_crime_counts as dc
+
+    log = "year_filter 2025: kept 90 of 100\ncrime data: 80 rows with valid coords\nMatched to BG: 75"
+    steps = dc.parse_steps(log)
+    assert steps == {"in_year": 90, "with_point": 80, "matched_to_bg": 75}
+
+    skipped = dict.fromkeys(["split", "placeholder_out", "deduplicated"], np.nan)
+    pd.DataFrame([{"city": "x", "raw": 100, **skipped, **steps}]).to_parquet(tmp_path / "steps.parquet")
+    monkeypatch.setattr(dc, "LEGACY_DIR", tmp_path)
+    monkeypatch.setattr(dc, "read_table", lambda table: pd.DataFrame([{
+        "city": "x", "raw": 100, "in_year": 90, "split": 90, "real_point": 90,
+        "deduplicated": 90, "with_point": 80, "matched_to_bg": 74}]))
+    table = dc.step_table()
+    differs = table.xs("python", axis=1, level=1) != table.xs("sql", axis=1, level=1)
+    assert differs.columns[differs.loc["x"]].tolist() == ["matched_to_bg"]

@@ -16,7 +16,8 @@ from crime_blockgroup_mapping.rates import (
 )
 from crime_blockgroup_mapping.scores import compute_weighted_scores
 from regression_modelling.constants import (
-    TARGET_CATEGORIES, PREDICTOR_COLS, ZERO_FILL, MEDIAN_FILL, PROPERTY_MODEL_TRANSFORMS,
+    CRIME_BACKEND, TARGET_CATEGORIES, PREDICTOR_COLS, ZERO_FILL, MEDIAN_FILL,
+    PROPERTY_MODEL_TRANSFORMS,
     DEMOGRAPHIC_MODEL_TRANSFORMS, ACS_TRANSIT_MODEL_TRANSFORMS, ROADWAY_MODEL_TRANSFORMS,
     ROADWAY_MORPHOLOGY_MODEL_TRANSFORMS, NEIGHBOURHOOD_MODEL_TRANSFORMS,
     DIVISION_DUMMIES, APPROVED_EXISTING_PREDICTORS, AGENCY_ANCHOR_COL,
@@ -24,6 +25,7 @@ from regression_modelling.constants import (
 from regression_modelling.data_wrangling.features import assemble_features
 from regression_modelling.data_wrangling.lagged_agency import build_lagged_agency_anchor
 from regression_modelling.feature_engineering.transforms import apply_transforms
+from features.tables import read_bg
 from ingestion.bigquery import client, table_id
 from ingestion.city_crime.constants import DATASET as CRIME_DATASET, RAW_TABLES
 
@@ -46,15 +48,8 @@ def pull_raw_incidents(city: str, refresh: bool = False) -> pd.DataFrame:
     return df
 
 
-def build_bg_crime(city: str, refresh: bool = False) -> pd.DataFrame:
-    """Run the shared crime_blockgroup_mapping pipeline → BG-level crime target
-    (counts, rates, population). Incidents come from the city's raw BigQuery table, cleaned
-    in Python until the cleaning moves to SQL (#33). Caches to
-    data/interim/bg_crime/{city}.parquet; ``refresh`` also re-pulls the incidents."""
-    path = INTERIM_DIR / "bg_crime" / f"{city}.parquet"
-    if path.exists() and not refresh:
-        return pd.read_parquet(path)
-
+def _python_bg_counts(city: str, refresh: bool) -> pd.DataFrame:
+    """The analysis set with its counts, cleaned and joined by the frozen Python."""
     cfg = CITIES[city]
     city_gdf = load_city_boundary(cfg)
     bg_gdf   = load_state_block_groups(cfg)
@@ -65,7 +60,36 @@ def build_bg_crime(city: str, refresh: bool = False) -> pd.DataFrame:
     crime_bg  = sjoin_crimes_to_bgs(crime_gdf, bg_gdf)
     crime_bg  = map_crime_categories(crime_bg, cfg)
     bg_cat    = aggregate_by_bg_category(crime_bg)
-    bg_all    = merge_all_bgs_with_crimes(bg_gdf, bg_cat)
+    return merge_all_bgs_with_crimes(bg_gdf, bg_cat)
+
+
+def _sql_bg_counts(city: str) -> pd.DataFrame:
+    """The same analysis set from ``crime_features.bg_crime_counts`` (src/features/crime)."""
+    df = read_bg("crime_counts")
+    df = df[df["city"] == city].sort_values("geoid").reset_index(drop=True)
+    if df.empty:
+        raise ValueError(f"bg_crime_counts has no rows for {city}")
+    counts = [c for c in df.columns if c.endswith("_count")]
+    df = df.drop(columns=["city", "county_fips"])
+    return df.astype(dict.fromkeys(counts, "float64") | {"within_city": bool})
+
+
+def build_bg_crime(city: str, refresh: bool = False, backend: str | None = None) -> pd.DataFrame:
+    """BG-level crime target (counts, rates, population) for one city.
+
+    ``backend`` picks where the counts come from (default ``CRIME_BACKEND``): ``"python"``
+    cleans the raw incident table in Python; ``"features"`` reads the SQL counts (#49).
+    Each has its own cache, data/interim/bg_crime/ and data/interim/bg_crime_features/;
+    ``refresh`` rebuilds it (and re-pulls the incidents for ``"python"``)."""
+    backend = backend or CRIME_BACKEND
+    if backend not in ("python", "features"):
+        raise ValueError(f"unknown crime backend {backend!r}; use 'python' or 'features'")
+    folder = "bg_crime" if backend == "python" else "bg_crime_features"
+    path = INTERIM_DIR / folder / f"{city}.parquet"
+    if path.exists() and not refresh:
+        return pd.read_parquet(path)
+
+    bg_all = _python_bg_counts(city, refresh) if backend == "python" else _sql_bg_counts(city)
 
     # population (from crime-risk model, inner join) + rate normalization (pop and pop+jobs)
     crisk      = load_model_data(bg_all)

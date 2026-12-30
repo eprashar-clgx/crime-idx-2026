@@ -157,6 +157,7 @@ def config_frames() -> dict[str, pd.DataFrame]:
             "place_fips": cfg.place_fips, "raw_table": table_id(DATASET, RAW_TABLES[city]),
             "source_uri": gcs_uri(cfg),
             "date_col": pub(cfg.date_col),
+            "date_format": cfg.date_format or None,
             "year_start": pd.Timestamp(start).date() if start else None,
             "year_end": pd.Timestamp(end).date() if end else None,
             "offense_col": pub(cfg.crime_type_col),
@@ -178,6 +179,7 @@ def config_frames() -> dict[str, pd.DataFrame]:
 _CONFIG_DESCRIPTIONS = {
     "city_config": "Per-city cleaning settings from crime_blockgroup_mapping.constants.CITIES "
                    "(issue #26). Column-name fields hold the raw table's published headers. "
+                   "date_format is for PARSE_DATETIME on date_col. "
                    "Keep rows with year_start <= date < year_end.",
     "city_code_map": "Raw offence code -> crime category per city, from CITIES "
                      "crime_type_mapping. Codes not listed are unmapped.",

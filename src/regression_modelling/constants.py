@@ -2,6 +2,13 @@
 from dataclasses import dataclass
 
 
+# Where dataset.build_bg_crime takes its block-group crime counts from: "python" (the frozen
+# crime.py cleaning) or "features" (crime_features.bg_crime_counts, ADR 0025).
+# The cached model tables don't record which one built them. Those from before ADR 0025 hold
+# Python counts until they are all rebuilt together: rebuilding one city mixes the two.
+CRIME_BACKEND = "features"
+
+
 @dataclass(frozen=True)
 class FeatureSource:
     name: str                       # 'vacancy' → cache file name

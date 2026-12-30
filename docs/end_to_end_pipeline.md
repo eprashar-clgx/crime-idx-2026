@@ -83,7 +83,7 @@ flowchart LR
 
     subgraph FEAT["3. Feature engineering: SQL to crime_features"]
         F1["In-city block groups:<br/>stg_city_bgs (#54)<br/>done"]:::done
-        F2["Crime cleaning and<br/>BG counts (#49)<br/>in progress"]:::doing
+        F2["Crime cleaning and BG counts:<br/>stg_crime_incidents,<br/>bg_crime_counts (#49)<br/>done"]:::done
         F3["Crime rates, weighted scores,<br/>BG crime target (#50)<br/>not started"]:::todo
         F4["Transit (#47)<br/>in progress"]:::doing
         F5["Roadway (#48)<br/>in progress"]:::doing
@@ -113,8 +113,8 @@ flowchart LR
     S5 --> I5
     S6 --> I6
     S7 --> I7
-    I1 --> F2
-    I2 --> F1
+    I1 --> F1 & F2
+    I2 --> F1 & F2
     I2 --> F9
     F1 --> F2 & F4 & F5
     F2 --> F3
@@ -243,7 +243,7 @@ where BigQuery can't do the job.
 | Download from publisher | manual; `ingestion.roadway.download` for roadway | Python scripts (#32) | Publisher APIs, paging, file formats. |
 | Parse raw files → BigQuery | Python loaders (`python -m ingestion.<source>`) | same | BigQuery can't read XLSX, `.sav`, zipped shapefiles or GTFS zips. |
 | Reproject coordinates | Python at load (`ingestion.bigquery.to_bq_frame`) | same | `GEOGRAPHY` is WGS84 only, with no transform function (Sacramento, Columbus, Dallas). |
-| Crime cleaning, category mapping, BG spatial join | Python (`load_crime_data`, `sjoin_crimes_to_bgs`) | SQL in `src/features/` (#49) | — |
+| Crime cleaning, category mapping, BG spatial join | SQL (`features/crime`, #49) | same | — |
 | Rates, weighted score, target | Python (`rates`, `scores`, `make_target`) | SQL in `src/features/` (#50) | — |
 | In-city block-group label | SQL (`features/city`, #54) | same | — |
 | Property, stores, imagery | SQL build + Python pull | SQL in `src/features/` (under #33) | — |
