@@ -68,6 +68,7 @@ The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It
 
 - **Start from the brief.** Read the issue (`gh issue view <N>`) and its Context section first, then open only the files and line ranges it lists.
 - **Kick off with a plan, then wait.** Before editing anything, draft the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Send the draft for [orchestrator review](#orchestrator-review), then present it to the user. Start work only after the user approves; resolve open questions before writing code.
+- **Measure before asking (ADR 0027).** Before asking anyone to choose between rules, definitions, sources or fixes, run the decision check in the `design-study` skill: how many block groups each option changes, by how much, and whether the model changes. Check the facts behind it with `verify-claims`. If something wasn't measured, say so and why.
 - **Decisions and options go through review too.** Before asking the user to choose between options or settle a design question, send the findings and your recommendation for orchestrator review. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/glossary.md`, `docs/architecture.md` and `docs/decisions/README.md` first.
 - Follow `.github/copilot-instructions.md`: domain rules, module boundaries (ADR 0008), notebooks as drivers, predictor sets by name.
 - Use the vocabulary in `docs/glossary.md`; add new terms there (see the `domain-glossary` skill) and lint changed files before opening the PR.
@@ -88,14 +89,14 @@ The **orchestrator** is the planning session in the root checkout, named `orches
 **Issue session:**
 
 1. Find the session named `orchestrator` with `list_sessions`.
-   - A session renamed after it started may still be listed under its ID. If no listed session has that name, look the ID up with `grep -l '^name: orchestrator$' ~/.copilot/session-state/*/workspace.yaml`. The ID is the folder name. Use it only if `list_sessions` shows it, and send to the full ID.
-   - If the tools are missing or neither lookup finds it, skip to step 4 and say "orchestrator review skipped: not available".
+   - A session renamed after it started may still be listed under its ID. If no listed session has that name, look the ID up with `grep -l '^name: orchestrator$' ~/.copilot/session-state/*/workspace.yaml`. The ID is the folder name. Other projects also have a session named `orchestrator`: use the one whose `cwd:` in that file is this repo's root checkout. Use it only if `list_sessions` shows it, and send to the full ID.
+   - If the tools are missing or neither lookup finds it, skip to step 4 and say "orchestrator review skipped: not available". Missing tools usually mean this session is open in more than one terminal: ask the user to close every copy and run `start-issue <N>` once.
 2. Send one message:
 
    ```text
    [review-request #<N> <kickoff|decision|pre-pr>] from <N>-<slug>
    Proposal: <the plan, recommendation or PR summary, as you would show the user>
-   Evidence: <files and lines read, commands run, results>
+   Evidence: <files and lines read, commands run, results; for a decision, the decision-check table or why it wasn't measured>
    Questions for the user: <list, or none>
    ```
 
@@ -118,6 +119,7 @@ The **orchestrator** is the planning session in the root checkout, named `orches
 Check:
 - the issue's brief and "Done when";
 - decisions in `docs/decisions/`;
+- evidence: a choice between options states how many block groups it changes and how much (ADR 0027). If it doesn't, ask for the numbers before giving a view;
 - domain rules (no jobs predictors, protected attributes or ODbL data);
 - the vocabulary in `docs/glossary.md`;
 - other open issues or PRs that touch the same files or tables.

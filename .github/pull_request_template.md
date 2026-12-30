@@ -8,7 +8,7 @@ Closes #
 -
 - [ ] `poetry run pytest -q` passes
 - [ ] Notebooks whose code or upstream logic changed were re-executed; figures saved under `docs/images/<nb>/`
-- [ ] Decision recorded in `docs/decisions/` (new numbered record + log row), or n/a
+- [ ] Decision recorded in `docs/decisions/` (new numbered record + log row) with its **Evidence**, or n/a
 - [ ] New terms added to `docs/glossary.md`, or n/a
 - [ ] Concept doc in `docs/concepts/` added or updated, or n/a
 - [ ] `docs/architecture.md` updated if a module or its boundaries changed, or n/a

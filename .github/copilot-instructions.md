@@ -30,6 +30,9 @@ Read before non-trivial work:
   PR, an issue session sends its proposal to the `orchestrator` session and waits up to 2 minutes for a reply.
   It then shows the user the original proposal, the orchestrator's comments, the modified proposal and why it changed.
   See the skill's "Orchestrator review" section.
+- **Measure before deciding (ADR 0027).** Never ask the user to choose between rules or fixes without saying how many
+  block groups each option changes, by how much, and whether the model changes. Use the `design-study` skill for
+  this and `verify-claims` for the facts behind it. "Not measured" is never reported as zero.
 - Log new follow-ups as issues (`gh issue create`). Don't leave them only in chat or in session todos.
 - Vocabulary: follow the `domain-glossary` skill. Lint changed docs and notebooks with
   `python3 .github/skills/domain-glossary/lint_glossary.py <paths>`.
