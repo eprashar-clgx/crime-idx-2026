@@ -36,15 +36,19 @@ If you add a dataset, add it to `OWNED_DATASETS` in the script.
 |---|---|---:|---:|---|---|---|---|---|
 | `crime_boundaries` | `cb_bg_2025` | 242,298 | 12 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic block-group polygons, 2025, national | 2026-12-08 |
 | `crime_boundaries` | `cb_place_2024` | 32,612 | 13 | src/ingestion/boundaries/load.py | onboarding | Eshan | Census cartographic place polygons, 2024, national | 2026-12-08 |
+| `crime_features` | `bg_crime_counts` | 22,772 | 17 | src/features/crime/02_counts.sql | feature engineering | Eshan | Incident counts by category for every block group in each model city, plus outside block groups with at least one incident | 2026-12-30 |
 | `crime_features` | `legacy_city` | 224,480 | 3 | scripts/diff_city_bgs.py | validation | Eshan | Python in-city labels, kept to compare with stg_city_bgs | 2026-12-23 |
+| `crime_features` | `legacy_crime_counts` | 22,772 | 16 | scripts/diff_crime_counts.py | validation | Eshan | Python crime counts, kept to compare with bg_crime_counts | 2026-12-30 |
 | `crime_features` | `stg_city_bgs` | 224,480 | 3 | src/features/city/01_bgs.sql | cleaning | Eshan | Every block group in each model city's state, flagged in or out of the city | 2026-12-23 |
+| `crime_features` | `stg_crime_incidents` | 2,240,389 | 8 | src/features/crime/01_incidents.sql | cleaning | Eshan | Cleaned incidents for all model cities, with block group and crime category | 2026-12-30 |
+| `crime_features` | `stg_crime_step_counts` | 20 | 10 | src/features/crime/01_incidents.sql | validation | Eshan | Rows left after each cleaning step, per city, to compare with the Python | 2026-12-30 |
 | `crime_incidents` | `atlanta_2025_20261208` | 64,866 | 31 | src/ingestion/city_crime/load.py | onboarding | Eshan | Atlanta crime incidents, as published | 2026-12-08 |
 | `crime_incidents` | `baltimore_2023_20261208` | 273,646 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Baltimore crime incidents, as published | 2026-12-08 |
 | `crime_incidents` | `chicago_2025_20261208` | 237,207 | 24 | src/ingestion/city_crime/load.py | onboarding | Eshan | Chicago crime incidents, as published | 2026-12-08 |
-| `crime_incidents` | `city_code_map` | 336 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Raw offence code to crime category, per city | 2026-12-08 |
-| `crime_incidents` | `city_config` | 20 | 18 | src/ingestion/city_crime/load.py | reference | Eshan | One row per city: the cleaning settings (date column, year window, coordinates, dedup keys) | 2026-12-08 |
-| `crime_incidents` | `city_drop_points` | 1 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Geocoder placeholder points to discard, per city | 2026-12-08 |
-| `crime_incidents` | `city_refine_patterns` | 3 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Text patterns that narrow a raw offence code to a crime category, per city | 2026-12-08 |
+| `crime_incidents` | `city_code_map` | 336 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Raw offence code to crime category, per city | 2026-12-30 |
+| `crime_incidents` | `city_config` | 20 | 19 | src/ingestion/city_crime/load.py | reference | Eshan | One row per city: the cleaning settings (date column, year window, coordinates, dedup keys) | 2026-12-30 |
+| `crime_incidents` | `city_drop_points` | 1 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Geocoder placeholder points to discard, per city | 2026-12-30 |
+| `crime_incidents` | `city_refine_patterns` | 3 | 3 | src/ingestion/city_crime/load.py | reference | Eshan | Text patterns that narrow a raw offence code to a crime category, per city | 2026-12-30 |
 | `crime_incidents` | `columbus_2024_20261208` | 281,600 | 26 | src/ingestion/city_crime/load.py | onboarding | Eshan | Columbus crime incidents, as published | 2026-12-08 |
 | `crime_incidents` | `dallas_2025_20261208` | 128,495 | 88 | src/ingestion/city_crime/load.py | onboarding | Eshan | Dallas crime incidents, as published | 2026-12-08 |
 | `crime_incidents` | `dc_2025_20261208` | 24,153 | 27 | src/ingestion/city_crime/load.py | onboarding | Eshan | Washington DC crime incidents, as published | 2026-12-08 |
