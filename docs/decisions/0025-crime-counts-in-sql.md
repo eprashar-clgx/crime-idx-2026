@@ -78,6 +78,10 @@ roadway and the in-city label, with no expected benefit).
   target, with a copy of the current tables kept for comparison.
 - Until that rebuild, the incumbent is scored on SQL rates while the cached model tables hold
   Python ones. The gap is the incumbent's change above: under 0.001 on every metric.
+- No notebook is re-executed here. `02_regression_prediction` scores the incumbent and reads
+  the cached model tables, so it is re-run with the rebuild. `04_bg_comparison` stays as the
+  record behind ADR 0007: its own code reads the Python cache (`interim/bg_crime/`), which a
+  fresh setup creates with `build_bg_crime(city, backend="python")`.
 - A new city needs a `date_format` in `CITIES`, a reload of the config tables, and a rerun of
   families `city` and `crime`.
 - `build_bg_crime` caches the SQL counts too. After rerunning the family, pass `refresh=True`.
