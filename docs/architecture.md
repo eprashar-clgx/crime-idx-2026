@@ -178,7 +178,7 @@ Goal: **build every block-group feature in BigQuery SQL** (ADR 0015, 0021).
   `legacy_<family>`; `diff(family, key, tolerances)` checks `bg_<family>` against it
   column by column and lists every differing key.
 - Output: `crime_features.bg_<family>`, read by `pull_source` when a `FeatureSource` has
-  `backend="features"`.
+  `backend="features"`. Every table is listed in `docs/bigquery_table_log.md` (ADR 0026).
 
 ### regression_modelling (POC task)
 Goal: predict block-group crime for cities we have not fit (the POC model rebuild).

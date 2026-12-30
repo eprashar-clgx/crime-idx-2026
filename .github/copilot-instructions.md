@@ -62,6 +62,8 @@ Read before non-trivial work:
   (`stg_<family>_<step>`, `bg_<family>`, `legacy_<family>`). Families and their dependencies are in
   `FEATURE_FAMILIES`. Import order: foundation ← `ingestion` ← `features` ← tasks. A port passes a data diff
   (`features.data_diff`) before flipping its `FeatureSource` to `backend="features"`.
+- **Log every BigQuery table** (ADR 0026): a PR that creates, renames, moves or drops one updates
+  `docs/bigquery_table_log.md` with `scripts/bigquery_table_log.py --only <prefix>`.
 - **Don't edit frozen modules** (docstring says `FROZEN (ADR 0021)`): today `data_wrangling/transit/`,
   `data_wrangling/roadway/` and the foundation's `boundaries.py`/`crime.py`/`rates.py`/`scores.py`. Change the SQL in
   `src/features/` instead. A module is marked frozen when its port sub-issue is created, or at the latest

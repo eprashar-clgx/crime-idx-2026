@@ -46,6 +46,7 @@ gh issue create --title "<imperative summary>" --label <label> --body-file <body
 ```
 
 - Labels: `modelling`, `predictors`, `data-quality`, `compliance`, `repo` (tooling, docs structure, workflow). Add `parked` for work that is deliberately on hold.
+- If the issue creates, renames, moves or drops a BigQuery table, **Done when** includes "its tables are in `docs/bigquery_table_log.md`".
 - Body must include **Goal**, **Scope** (task checklist), and **Done when** (acceptance criteria). Match the forms in `.github/ISSUE_TEMPLATE/`.
 - Add a **Context** brief (see step 0) whenever this session has context the next one would otherwise have to rediscover.
 - Confirm title and scope with the user before creating if the request is ambiguous.
@@ -132,13 +133,14 @@ poetry run pytest -q                                               # full suite 
 python3 .github/skills/domain-glossary/lint_glossary.py <changed files>
 ```
 
-Then check three things, and tick them (or mark n/a) in the PR template:
+Then check four things, and tick them (or mark n/a) in the PR template:
 
 - **Decision:** was anything decided? It has a numbered record in `docs/decisions/` and a row in the log.
 - **Glossary:** did a new term, predictor, metric or source appear? It's defined in `docs/glossary.md`.
+- **BigQuery table log:** did a table appear, move or go away? Run `poetry run python scripts/bigquery_table_log.py --only <dataset.table prefix>` for your tables, fill in each `TODO`, and rerun until it reports no problems. Steps are at the top of `docs/bigquery_table_log.md`.
 - **Concept:** did the work reopen or settle a question in `docs/concepts/`? That doc's "Current answer" and "Open points" are up to date.
 
-Send the PR summary (what changed, validation results, the three checks above, follow-ups) for [orchestrator review](#orchestrator-review) before showing it to the user and opening the PR.
+Send the PR summary (what changed, validation results, the four checks above, follow-ups) for [orchestrator review](#orchestrator-review) before showing it to the user and opening the PR.
 
 Re-execute a notebook only if its code or upstream logic changed. LOCO notebooks are slow (`02` ~8 min, `05` ~18 min); don't re-run them for markdown-only edits.
 
