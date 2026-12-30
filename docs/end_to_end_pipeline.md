@@ -160,19 +160,21 @@ as `.sav` files on GCS; *in-ecosystem* = already in a CoreLogic BigQuery project
 
 GCS paths are under `gs://geospatial-projects/location_inc/` (written `…/` below); raw
 copies of local files are under `…/crime/2025/data/raw/<source>/`. BigQuery datasets are
-in `clgx-gis-app-dev-06e3` unless a project is named.
+in `clgx-gis-app-dev-06e3` unless a project is named. Refresh code marked *NS repo* is
+Jonathan's, in `corelogic-private/spatial_us-gis-neighborhood_scout`. The table shows what
+the model uses today; newer years are listed [below it](#newer-tables-not-used-yet).
 
 | Source | Owner | Update frequency (publisher) | Our snapshot | GCS path | BigQuery table(s) | Loader issue | Refresh effort |
 |---|---|---|---|---|---|---|---|
 | City crime incidents | external (city police departments) | per portal, mostly daily; see [City portals](#city-portals) | download dates not recorded; GCS copy loaded 2026-12-08 (`SNAPSHOT`); model year 2025 (`TARGET_YEAR`) | `…/crime/2025/data/raw/city_crime/` | `crime_incidents.<city>_<year>_<snapshot>`; `city_config`, `city_code_map`, `city_refine_patterns`, `city_drop_points` | #26 (done, ADR 0019) | M: one download per portal; schemas drift |
-| FBI UCR agency crime (lagged agency anchor) | Location Inc, from FBI UCR | FBI: annual "Reported Crimes in the Nation", August of Y+1 (2025 data on 2026-08-14) [^fbi]; Location Inc cycle to confirm | `UCR_YEAR = 2024` files | `…/crime/{year}/ucr_crosswalk.sav`, `ucr_us.sav`, `ucr_history.sav` | `fbi_crime.ucr_crosswalk_2024`, `ucr_us_2024`, `ucr_history_2024` (loaded by Jonathan, not yet compared with the `.sav` files) | #22, #55 (open, P2) | M: agency crosswalk; agencies that don't report |
-| ACS 5-year demographics | Location Inc, from Census ACS | annual, December; the 2020–2024 release slipped to 2026-01-29 [^acs] | `acs/5/2023` vintage | `…/demographic/acs/5/{year}/bg_acs.sav` | `us_census_acs.bg_acs_5yr_2019_2023` | loaded by Jonathan; code moves in #61 | L |
-| Census geography (division, 2010→2020 BG crosswalk) | Location Inc, from Census | static until the 2030 Census (to confirm) | 2020 geography | `…/demographic/census/2020/county_ct_msa.sav`, `bg_bg_crosswalk.sav` | `us_census_decennial.county_ct_msa_2020`; the BG crosswalk is already applied in `bg_city_centers_dist` | loaded by Jonathan; code moves in #61 | L |
-| Population rings (`pop_est_5mile`, `pop_ch_1mile`) | Location Inc; upstream to confirm (likely Census PEP) | PEP: annual; city and town estimates in May of Y+1 [^pep]; Location Inc cycle to confirm | `population_estimates/2024` | `…/demographic/population_estimates/{year}/pop_rings.sav` | `us_census_pop_estimates.pop_rings_2024` | loaded by Jonathan; code moves in #61 | L |
-| POI proximity (`city_centers_dist` only) | Location Inc; upstream to confirm | to confirm | vintage unknown; 2010 BG geography | `…/demographic/proximity/bg_poi_walk_drive_counts.sav` | `us_census_decennial.bg_city_centers_dist` (2020 BGs) | loaded by Jonathan; code moves in #61 | M: upstream and units undocumented |
-| Population (target denominator) | Location Inc (NeighborhoodScout model file) | to confirm [^ns] | 2025 Q4 (`location_inc_ns4_2025q4_block_group_data.sav`) | none; local `data/raw/neighborhood_scout/` | `neighborhood_scout.block_group_data_2024` | loaded by Jonathan; code moves in #61 | L |
-| LODES workplace jobs | external (Census LEHD), via Location Inc | to confirm: files appear yearly in Oct–Dec, ~22 months after the data year [^lodes] | WAC 2022 | none; local `data/raw/lodes/` | `us_census_lodes.block_jobs_2022` (block grain) | loaded by Jonathan; code moves in #61 | L. Denominator and filter only, never a predictor |
-| National `*_pt_u` rates | carrier evals dataset (`docs/weightage_methodology.md` §2) | to confirm | hardcoded `NATIONAL_PT_U_RATES` | none | planned config table | #50 (open, P1) | L |
+| FBI UCR agency crime (lagged agency anchor) | Location Inc, from FBI UCR | FBI: annual "Reported Crimes in the Nation", August of Y+1 (2025 data on 2026-08-14) [^fbi]; Location Inc cycle to confirm | `UCR_YEAR = 2024` files | `…/crime/{year}/ucr_crosswalk.sav`, `ucr_us.sav`, `ucr_history.sav` | `fbi_crime.ucr_crosswalk_2024`, `ucr_us_2024`, `ucr_history_2024` (loaded by Jonathan, not yet compared with the `.sav` files) | #22, #55 (open, P2) | M: agency crosswalk; agencies that don't report. NS repo `crime_update/ucr_sql_refactor` |
+| ACS 5-year demographics | Location Inc, from Census ACS | annual, December; the 2020–2024 release slipped to 2026-01-29 [^acs] | `acs/5/2023` vintage | `…/demographic/acs/5/{year}/bg_acs.sav` | `us_census_acs.bg_acs_5yr_2019_2023` | loaded by Jonathan; code moves in #61 | M: NS repo `acs_update/acs_sql_refactor` |
+| Census geography (division, 2010→2020 BG crosswalk) | Location Inc, from Census | static until the 2030 Census | 2020 geography | `…/demographic/census/2020/county_ct_msa.sav`, `bg_bg_crosswalk.sav` | `us_census_decennial.county_ct_msa_2020`. The BG crosswalk is already applied in `bg_city_centers_dist`, so only today's Python needs it (until #60) | loaded by Jonathan; code moves in #61 | none until after 2030 |
+| Population rings (`pop_est_5mile`, `pop_ch_1mile`) | Location Inc, from the Census Population Estimates Program (PEP) | PEP: annual; city and town estimates in May of Y+1 [^pep]; Location Inc cycle to confirm | `population_estimates/2024` | `…/demographic/population_estimates/{year}/pop_rings.sav` | `us_census_pop_estimates.pop_rings_2024`. **Its `pop_ch_1mile` has the wrong sign**; #74 moves to the corrected 2025 table | loaded by Jonathan; code moves in #61 | M: NS repo `population_update/pop_est_sql_refactor` |
+| POI proximity (`city_centers_dist` only) | Location Inc; upstream undocumented | static until after the 2030 Census, or until a better source replaces it | vintage unknown; 2010 BGs, moved to 2020 BGs with the BG crosswalk | `…/demographic/census/2020/bg_city_centers_dist.sav` (2020 BGs); today's Python reads `…/demographic/proximity/bg_poi_walk_drive_counts.sav` (2010 BGs) | `us_census_decennial.bg_city_centers_dist` (2020 BGs) | loaded by Jonathan; code moves in #61 | M: upstream and units undocumented. Not needed until after 2030 |
+| Population (target denominator) | Location Inc (NeighborhoodScout model file); its population is the PEP-based `bg_popest_2024`, rounded | as population rings; the NeighborhoodScout file's own cycle to confirm [^ns] | 2025 Q4 (`location_inc_ns4_2025q4_block_group_data.sav`) | none; local `data/raw/neighborhood_scout/` | `neighborhood_scout.block_group_data_2024`, or `us_census_pop_estimates.bg_popest_2024` (within 1 person in every model BG). US Virgin Islands: `us_census_decennial.vi_sf_2010`, since PEP doesn't cover them | loaded by Jonathan; #50 picks the table; code moves in #61 | M: NS repo `population_update/pop_est_sql_refactor` |
+| LODES workplace jobs | external (Census LEHD), via Location Inc | to confirm: files appear yearly in Oct–Dec, ~22 months after the data year [^lodes]; some states later | WAC 2022 | none; local `data/raw/lodes/` | `us_census_lodes.block_jobs_2022` (block grain) | loaded by Jonathan; code moves in #61 | M: NS repo `lodes_update/lodes_sql_refactor`. Denominator and filter only, never a predictor |
+| National `*_pt_u` rates | Location Inc, from FBI UCR | as FBI UCR above | 2024; hardcoded in `NATIONAL_PT_U_RATES` | `…/crime/{year}/ucr_us.sav` | `fbi_crime.ucr_us_2024` (`*_rate_u`; all 9 rates match the hardcoded ones) | #50 (open, P1) | L: part of the UCR refresh |
 | BG and place boundaries | external (Census cartographic boundary files) | annual; to confirm: files appear in April of Y+1 [^cb] | BG `cb_2025`, place `cb_2024` | `…/crime/2025/data/raw/boundaries/` | `crime_boundaries.cb_bg_2025`, `cb_place_2024`. The IDAP SQL reads `boundary.census_blockgroup` (TIGER/Line, see [gap 10](#gaps)) | #45 (done, ADR 0020) | L |
 | Property distress (vacancy, liens, foreclosures, transactions) | in-ecosystem (IDAP, `clgx-idap-bigquery-prd-a990`) | internal; to confirm | live views at build time; liens, foreclosures and transactions 2020–2024 | none | sources: `edr_pmd_property_pipeline.vw_address_connect`, `vw_parcel_to_address`; `edr_ent_property_fulfillment.vw_transaction_v1`; `edr_ent_property_transactions.vw_involuntary_liens_lien`. Built: `work_eprashar.bg_vacancy`, `bg_clip_liens`, `bg_clip_foreclosures`, `bg_clip_transactions` | none needed | L to rerun; needs prd access ([gap 6](#gaps)) |
 | Store counts (convenience, gas, liquor) | in-ecosystem (IDAP firmographics) | internal; to confirm | live view at build time | none | source: `edr_ent_property_firmographics.vw_edr_firmographics_enterprise`. Built: `work_eprashar.bg_<store>`; points in `<store>_points`, moving to `crime_points_of_interest` (#68) | none needed | L |
@@ -183,6 +185,23 @@ in `clgx-gis-app-dev-06e3` unless a project is named.
 | HPMS road sections | external (FHWA) | annual: calendar year Y submitted and published in Y+1; month to confirm [^hpms] | 2024 | `…/crime/2025/data/raw/roadway/hpms/` | `roadway.hpms_2024` | #28 (done, ADR 0016) | L–M: a live service; a new pull can differ |
 
 Download-from-source scripts for every external source: #32.
+
+### Newer tables, not used yet
+
+Jonathan has loaded a newer year of these sources. Moving to one changes a predictor or the
+target, so each move is measured first. "Effect" compares the newer table with today's, for
+the 20,439 model BGs.
+
+| Source | Newer table | Changes | Effect | Issue |
+|---|---|---|---|---|
+| Population rings | `us_census_pop_estimates.pop_rings_2025` | predictors | `pop_est_5mile` keeps its ranking. `pop_ch_1mile` changes completely (Spearman −0.11), because 2025 fixes the wrong sign | #74 |
+| ACS 2020–2024 | `us_census_acs.bg_acs_5yr_2020_2024` | predictors | Spearman 0.90 (`moved1yr_pct`) to 0.99 (`in_household_pct`) | #75 |
+| National rates 2025 | `fbi_crime.ucr_us_2025` | target | median `wprop` rate +5.7%, `wtotal` +4.6%; the ranking within a city barely moves | #75 |
+| Population 2025 | `us_census_pop_estimates.bg_popest_2025` | target | median change 0.5% | #75 |
+| LODES 2023 | `us_census_lodes.block_jobs_2023` | target (denominator only) | median change 9.9% | #75 |
+
+`fbi_crime.bg_agency_2025` (BG to police agency) may replace our own BG-to-agency link; #55
+decides.
 
 ### City portals
 

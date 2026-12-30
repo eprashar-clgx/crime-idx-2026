@@ -242,8 +242,8 @@ CRIME_CATEGORIES = [
 ]
 
 # National reference rates (per 1,000 RESIDENTS), the `*_pt_u` benchmarks used to turn a
-# BG's local per-crime rate into a unitless relative risk (local / national). Canonical
-# values from the carrier evals dataset, documented in docs/weightage_methodology.md §2.
+# BG's local per-crime rate into a unitless relative risk (local / national). FBI UCR 2024:
+# they match `*_rate_u` in fbi_crime.ucr_us_2024. See docs/weightage_methodology.md §2.
 # Hardcoded here (not read from the evals parquet) so the weighted-score math is available
 # to BOTH tasks without regression_modelling depending on the carrier_eval evals artifact.
 # extract_national_rates (scores.py) can still re-derive these from an evals file when present.
