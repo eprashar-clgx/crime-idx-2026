@@ -1,7 +1,9 @@
 """Feature-family registry and the defaults the runner fills into every SQL step."""
 from dataclasses import dataclass
 
-from crime_blockgroup_mapping.constants import BQ_PROJECT, IDAP_PROJECT, IMAGERY_PROJECT
+from crime_blockgroup_mapping.constants import (
+    BQ_PROJECT, BQ_STAGING_DATASET, IDAP_PROJECT, IMAGERY_PROJECT,
+)
 from ingestion.city_crime.constants import DATASET as CITY_CRIME_DATASET
 from ingestion.roadway.constants import DATASET as ROADWAY_DATASET
 from ingestion.transit.constants import DATASET as TRANSIT_DATASET
@@ -17,6 +19,12 @@ BOUNDARIES_DATASET = "crime_boundaries"
 BG_BOUNDARY_TABLE = "cb_bg_2025"
 PLACE_BOUNDARY_TABLE = "cb_place_2024"
 
+# Store points read by the risky-facility step; #68 moves them to crime_points_of_interest.
+POI_DATASET = BQ_STAGING_DATASET
+
+# Each transit feed uses its full-service weekday nearest this date.
+TRANSIT_TARGET_DATE = "2025-06-04"
+
 # Placeholders every step can use. Overrides passed to the runner win; an unknown
 # placeholder is an error. Literal braces in SQL must be doubled: {{ }}.
 SQL_DEFAULTS = {
@@ -30,6 +38,8 @@ SQL_DEFAULTS = {
     "city_crime_dataset":   CITY_CRIME_DATASET,
     "transit_dataset":      TRANSIT_DATASET,
     "roadway_dataset":      ROADWAY_DATASET,
+    "poi_dataset":          POI_DATASET,
+    "transit_target_date":  TRANSIT_TARGET_DATE,
 }
 
 
@@ -45,4 +55,5 @@ FEATURE_FAMILIES: dict[str, FeatureFamily] = {
     "city": FeatureFamily("city", issue=54),  # output is stg_city_bgs (ADR 0022)
     # Outputs are stg_crime_incidents and bg_crime_counts; the target (#50) adds its steps here.
     "crime": FeatureFamily("crime", depends_on=("city",), issue=49),
+    "transit": FeatureFamily("transit", depends_on=("city",), issue=47),
 }

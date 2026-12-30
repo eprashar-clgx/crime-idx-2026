@@ -81,7 +81,7 @@ def test_family_order_rejects_cycles_and_unregistered_dependencies():
 def test_registered_families_have_sql_and_registered_dependencies():
     for name, fam in FEATURE_FAMILIES.items():
         assert fam.name == name
-        assert family_steps(name, SQL_ROOT)
+        assert plan(name, sql_root=SQL_ROOT)   # has steps, and every placeholder is known
         assert set(fam.depends_on) <= FEATURE_FAMILIES.keys()
 
 
@@ -123,17 +123,23 @@ def test_data_diff_rejects_duplicate_keys():
 
 # --- backend switch ---
 
-def test_pull_source_features_backend_reads_bg_table_and_caches(tmp_path, monkeypatch):
+def test_pull_source_features_backend_ignores_and_keeps_the_python_cache(tmp_path, monkeypatch):
+    from regression_modelling import config
     from regression_modelling.constants import FeatureSource
     from regression_modelling.data_wrangling import sources
 
     calls = []
     monkeypatch.setattr(sources, "read_bg", lambda fam: calls.append(fam) or pd.DataFrame({"geoid": ["a"]}))
-    monkeypatch.setattr(sources, "source_parquet", lambda name: tmp_path / f"{name}.parquet")
+    monkeypatch.setattr(config, "INTERIM_DIR", tmp_path)
+    python_cache = config.source_parquet("roadway")
+    python_cache.parent.mkdir(parents=True)
+    pd.DataFrame({"geoid": ["python"]}).to_parquet(python_cache)
     src = FeatureSource(name="roadway", backend="features", location="roadway")
     assert sources.pull_source(src)["geoid"].tolist() == ["a"]
     assert sources.pull_source(src)["geoid"].tolist() == ["a"]
     assert calls == ["roadway"]
+    assert sources.pull_source(src, refresh=True)["geoid"].tolist() == ["a"]
+    assert pd.read_parquet(python_cache)["geoid"].tolist() == ["python"]
 
 
 @pytest.fixture
