@@ -5,7 +5,7 @@ For each city:
    same order, as ``load_crime_data`` on the file;
 2. the table's stored WGS84 ``geom`` matches those points (largest |Δ| in degrees); points
    outside lon/lat bounds are NULL in BigQuery and counted separately;
-3. ``build_bg_crime`` from BigQuery equals the cached data/interim/bg_crime/{city}.parquet.
+3. ``build_bg_crime`` with the Python backend equals the cached data/interim/bg_crime/{city}.parquet.
 
 Needs the raw files under data/raw/city_crime/ and the loaded tables. Writes its caches to a
 temporary folder, so the shared data/interim/ is untouched.
@@ -59,7 +59,7 @@ def check(city: str) -> dict:
     out_of_range = ~((pts.px.abs() <= 180) & (pts.py.abs() <= 90))
 
     with contextlib.redirect_stdout(io.StringIO()):
-        built = ds.build_bg_crime(city, refresh=True)
+        built = ds.build_bg_crime(city, refresh=True, backend="python")
     cached = pd.read_parquet(CACHE / f"{city}.parquet")
     try:
         pd.testing.assert_frame_equal(

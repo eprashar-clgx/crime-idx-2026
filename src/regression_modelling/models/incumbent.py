@@ -13,7 +13,7 @@ is a `FoldRun`. The concentration metrics (`metrics.fold_metrics`) are the excep
 they need a crime-COUNT column, and the incumbent panel carries only rates. Those are
 not reported for the incumbent.
 
-The incumbent per-BG prediction ships in ``data/interim/bg_crime/{city}.parquet`` as a
+The incumbent per-BG prediction comes with the BG crime target (``build_bg_crime``) as a
 predicted weighted crime rate (``total_pt_ct`` for the total composite, ``property_pt_ct``
 for the property composite) — a linear risk model that down-scales agency crime to the
 block group, calibrated so each agency's population-weighted mean matches its agency rate.
@@ -32,8 +32,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from crime_blockgroup_mapping.config import INTERIM_DIR
 from crime_blockgroup_mapping.scores import compute_weighted_scores, PRIMARY_CRIMES
+from regression_modelling.data_wrangling.dataset import build_bg_crime
 from regression_modelling.models.dataset import target_pool
 from regression_modelling.models.results import FoldRun
 
@@ -76,7 +76,7 @@ def existing_model_run(category: str = "wtotal", cities: list[str] | None = None
 
     frames = []
     for city in cities:
-        d = pd.read_parquet(INTERIM_DIR / "bg_crime" / f"{city}.parquet", columns=need)
+        d = build_bg_crime(city)[need]
         d = d[(d["within_city"] == 1) & (d["population"] >= pop_floor)].copy()
         d["city"] = city
         frames.append(d)

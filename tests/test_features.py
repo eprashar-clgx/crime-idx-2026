@@ -171,6 +171,17 @@ def test_bg_crime_rejects_unknown_backend_and_missing_city(bg_crime_env):
         bg_crime_env.build_bg_crime("z", backend="features")
 
 
+def test_incumbent_is_scored_on_the_default_backend_counts(monkeypatch):
+    from crime_blockgroup_mapping.scores import PRIMARY_CRIMES
+    from regression_modelling.models import incumbent
+
+    bg = pd.DataFrame({"geoid": ["a", "b"], "within_city": [True, False], "population": [900, 900],
+                       "property_pt_ct": [3.0, 4.0], **{f"{c}_rate": [1.0, 1.0] for c in PRIMARY_CRIMES}})
+    monkeypatch.setattr(incumbent, "build_bg_crime", lambda city: bg)
+    run = incumbent.existing_model_run("wprop", cities=["x"])
+    assert run.scored["y_pred"].tolist() == [np.log1p(3.0)]
+
+
 # --- crime family (#49) ---
 
 def test_crime_steps_render_in_order_into_the_target_dataset():
