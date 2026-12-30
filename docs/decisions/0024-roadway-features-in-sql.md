@@ -61,7 +61,10 @@ missing-value mismatches.
 | **Any column** | **149 (0.7%)** |
 
 Repeating the Python calculation with BigQuery's geometry gives the SQL value for all 221
-values in those 149 block groups. There are three causes:
+values in those 149 block groups. For two of them (San Francisco `060750206022` and
+`060750260013`) it does so only within 2 cm of road length, an allowance added to
+`scripts/diff_roadway.py` after seeing them. It affects the script's "explained" label, not the
+tolerances. There are three causes:
 
 - **Edges.** BigQuery draws a block-group edge as a great circle; the Python drew a straight
   line in EPSG:5070. A point or a road running along a long
@@ -79,10 +82,10 @@ closer of the two.
 
 **Model effect.** Paired LOCO, `selected_v1+agency`, SQL minus Python roadway, seeds 0, 1, 2:
 
-| Target | Change in `r2_city` | `recall@10` not worse in |
-|---|---|---|
-| `wprop` (20 cities) | +0.0018, +0.0000, +0.0006 | 70–80% of cities |
-| `wtotal` (10 cities) | −0.0002, +0.0030, +0.0020 | 70–80% of cities |
+| Target | Change in `r2_city` | Change in `r2_pooled` | `recall@10` not worse in |
+|---|---|---|---|
+| `wprop` (20 cities) | +0.0018, +0.0000, +0.0006 | +0.0011, −0.0005, +0.0022 | 70–80% of cities |
+| `wtotal` (10 cities) | −0.0002, +0.0030, +0.0020 | −0.0019, +0.0018, +0.0001 | 70–80% of cities |
 
 All are under ADR 0010's 0.005, so there is no measurable difference. The within-city Spearman
 between the old and new columns averages at least 0.9998; the lowest in any city is 0.9985
