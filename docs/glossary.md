@@ -120,11 +120,11 @@ In-ecosystem data in BigQuery: CoreLogic property records and business listings.
 - **GTFS feed** — a transit agency's published timetable (stops, routes, trips) in the
   General Transit Feed Specification format. Gives where transit stops are and how much
   service they get.
-  *In code:* `TRANSIT_FEEDS` (one or more feeds per city); `data_wrangling/transit/`.
+  *In code:* `TRANSIT_FEEDS` (one or more feeds per city); raw tables `transit.gtfs_*`.
 - **transit predictors** — how much transit serves a block group: whether it has any
   stop, service intensity, overnight service, and stops near risky facilities.
   *In code:* `TRANSIT_MODEL_PREDICTORS`; `transit_has_transit` is 1 when the block group
-  has a stop.
+  has a stop. Built in `src/features/transit/` (ADR 0023).
 - **national GTFS** — the plan for national scoring: cities with a feed get transit
   predictors; cities without one get `transit_has_transit = 0` and zero/null transit
   values. "No feed" and "no transit" then look the same to the model (ADR 0011;

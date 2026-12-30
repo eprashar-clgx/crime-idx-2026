@@ -6,6 +6,10 @@ can start from a fixed target. Companion to `docs/hypothesis.md` (full theory ma
 `docs/eda_plan.md` (pipeline phases). The ingestion module is built and cached; see
 **Where We Are Right Now** and **Execution status** below for current state.
 
+> **Now built in SQL (2026-12-30, #47):** the features come from `src/features/transit/`
+> (`crime_features.bg_transit`, [ADR 0023](../decisions/0023-transit-features-in-sql.md)).
+> The Python described below is frozen; the feature definitions still apply.
+
 > **Design constraint:** no demographic predictors (race, sex, age, income-as-group).
 > Transit features are justified by *environmental/situational* theory only — Routine Activity,
 > Crime-as-Opportunity, Crime Pattern Theory, and Risk Terrain Modeling (RTM).

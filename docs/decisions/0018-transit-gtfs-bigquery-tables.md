@@ -54,3 +54,8 @@ tables, one per GTFS file, combined across feeds.**
 - BART's rows are stored twice (about 81k `stop_times` rows).
 - `scripts/check_transit_bq.py` compares a BigQuery rebuild with the cached per-stop and
   block-group Parquet files.
+
+**Amendment (2026-12-30, #47):** the reason given above for loading `frequencies` was wrong.
+The transit features count rows of `trips`, so headway-based trips were never expanded, in
+Python or in SQL. It changes nothing today: `gtfs_frequencies` is empty for all 32 feeds.
+A future feed that uses it would have its service undercounted.
