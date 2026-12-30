@@ -78,7 +78,8 @@ tolerances. There are three causes:
 
 Neither length is exact. For a north–south road in Seattle the density is 0.7% low in
 EPSG:5070 and 0.3% high in BigQuery, against the GRS80 ellipsoid; in Houston EPSG:5070 is the
-closer of the two.
+closer of the two. The user accepted these 45 differences on 2026-12-30 rather than reproduce
+EPSG:5070 lengths in SQL.
 
 **Model effect.** Paired LOCO, `selected_v1+agency`, SQL minus Python roadway, seeds 0, 1, 2:
 
