@@ -43,6 +43,7 @@ Longer explorations that lead up to a decision live in [`docs/concepts/`](../con
 | [0021](0021-feature-sql-package-and-crime-features-dataset.md) | Feature SQL in `src/features/`, run per feature family into `crime_features`; Python feature code frozen | Accepted | 2026-12-08 | — | #46 |
 | [0022](0022-in-city-block-group-label-in-sql.md) | In-city block-group label built in SQL (`crime_features.stg_city_bgs`, family `city`) | Accepted | 2026-12-23 | — | #54 |
 | [0026](0026-bigquery-table-log.md) | Every BigQuery table is logged in `docs/bigquery_table_log.md`; updating it is part of every PR | Accepted | 2026-12-30 | — | #62 |
+| [0027](0027-measure-before-deciding.md) | Measure before deciding: options carry their measured size and model effect (amends 0017) | Accepted | 2026-12-30 | — | #64 |
 
 The current predictor set, `selected_v1`, is recorded in ADR 0010 Amendment 1 and has no
 separate record.
@@ -70,6 +71,11 @@ row to the log in the same commit.
 
 What forced the decision, and the facts that shaped it.
 
+## Evidence
+
+What was measured (block groups changed, size of the change, model effect), on which cities,
+and what wasn't measured. Or "judgement call", with the reason.
+
 ## Decision
 
 What we will do. Name columns, functions and files exactly.
@@ -89,6 +95,8 @@ What changes, what it costs, and what would make us revisit it.
 **Decision:** one or two sentences.
 
 **Why:** one or two sentences.
+
+**Evidence:** what was measured, or "judgement call".
 ```
 
 When a record is replaced, don't delete it: set its status, name what replaced it in the
