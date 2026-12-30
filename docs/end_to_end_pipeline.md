@@ -113,7 +113,7 @@ flowchart LR
     S5 --> I5
     S6 --> I6
     S7 --> I7
-    I1 --> F2
+    I1 --> F1 & F2
     I2 --> F1 & F2
     I2 --> F9
     F1 --> F2 & F4 & F5
