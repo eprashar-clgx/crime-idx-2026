@@ -8,7 +8,8 @@ weighted crime rates per BG from national predictors, is evaluated **leave-one-c
 Read before non-trivial work:
 - `docs/glossary.md`: domain glossary and metric vocabulary, each term with its code name.
   **Names there are load-bearing.**
-- `docs/architecture.md`: module map, data flow, what each `models/` file owns, and design vocabulary.
+- `docs/architecture.md`: module map, import rules, design principles and what each `models/` file owns.
+- `docs/end_to_end_pipeline.md`: data flow from sources to outputs, coloured by what is built.
 - `docs/decisions/`: numbered decision records; `README.md` there is the log with status and
   superseded-by (key: 0003 CV protocol, 0004 bias testing, 0007 target and level strategy,
   0008 module boundaries, 0010 predictor selection, 0011 national GTFS).
@@ -116,5 +117,7 @@ Read before non-trivial work:
 - A decision made during an issue gets its own numbered record in `docs/decisions/` and a log
   row; new terms go in `docs/glossary.md`; long design discussions go in `docs/concepts/`.
   Update `docs/architecture.md` when a module changes.
+- Every PR recolours the boxes it changes in `docs/end_to_end_pipeline.md` and passes
+  `python3 scripts/pipeline_status.py --closing N` (ADR 0030).
 - Name doc files after their content (e.g. `loco-vs-spatial-block-cv.md`), never generic
   names such as `CONTEXT`, `notes` or `misc`.

@@ -8,7 +8,7 @@ code, docs, decks and discussion.
 - Retired or wrong aliases go in [Terms to avoid](#terms-to-avoid), which
   `.github/skills/domain-glossary/lint_glossary.py` checks (see the `domain-glossary`
   skill).
-- Module layout and design vocabulary are in `docs/architecture.md`. Decisions are in
+- Module layout and design principles are in `docs/architecture.md`. Decisions are in
   `docs/decisions/`; open questions and their options are in `docs/concepts/`.
 
 ## Data sources

@@ -47,6 +47,7 @@ gh issue create --title "<imperative summary>" --label <label> --body-file <body
 
 - Labels: `modelling`, `predictors`, `data-quality`, `compliance`, `repo` (tooling, docs structure, workflow). Add `parked` for work that is deliberately on hold.
 - If the issue creates, renames, moves or drops a BigQuery table, **Done when** includes "its tables are in `docs/bigquery_table_log.md`".
+- If the issue builds or changes a pipeline step, its number goes in that box in `docs/end_to_end_pipeline.md`, and **Done when** includes "its boxes in the pipeline diagram are up to date".
 - Body must include **Goal**, **Scope** (task checklist), and **Done when** (acceptance criteria). Match the forms in `.github/ISSUE_TEMPLATE/`.
 - Add a **Context** brief (see step 0) whenever this session has context the next one would otherwise have to rediscover.
 - Confirm title and scope with the user before creating if the request is ambiguous.
@@ -69,7 +70,7 @@ The user normally starts an issue with `start-issue <N>` (`bin/start-issue`). It
 - **Start from the brief.** Read the issue (`gh issue view <N>`) and its Context section first, then open only the files and line ranges it lists.
 - **Kick off with a plan, then wait.** Before editing anything, draft the goal (two or three lines), a numbered action plan, anything in the brief that is missing, stale or contradicts the code, and open questions. Send the draft for [orchestrator review](#orchestrator-review), then present it to the user. Start work only after the user approves; resolve open questions before writing code.
 - **Measure before asking (ADR 0027).** Before asking anyone to choose between rules, definitions, sources or fixes, run the decision check in the `design-study` skill: how many block groups each option changes, by how much, and whether the model changes. Check the facts behind it with `verify-claims`. If something wasn't measured, say so and why.
-- **Decisions and options go through review too.** Before asking the user to choose between options or settle a design question, send the findings and your recommendation for orchestrator review. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/glossary.md`, `docs/architecture.md` and `docs/decisions/README.md` first.
+- **Decisions and options go through review too.** Before asking the user to choose between options or settle a design question, send the findings and your recommendation for orchestrator review. Widen the search only when the brief falls short, and note any gap for the PR's "Brief feedback". If there's no brief, read `.github/copilot-instructions.md`, `docs/glossary.md`, `docs/architecture.md`, `docs/end_to_end_pipeline.md` and `docs/decisions/README.md` first.
 - Follow `.github/copilot-instructions.md`: domain rules, module boundaries (ADR 0008), notebooks as drivers, predictor sets by name.
 - Use the vocabulary in `docs/glossary.md`; add new terms there (see the `domain-glossary` skill) and lint changed files before opening the PR.
 - **A decision made during the issue gets its own numbered record** in `docs/decisions/` (full or lightweight form, see `docs/decisions/README.md`) and a row in the log there. Changing an existing decision means a new record that supersedes it, or a dated amendment; don't rewrite history.
@@ -135,14 +136,15 @@ poetry run pytest -q                                               # full suite 
 python3 .github/skills/domain-glossary/lint_glossary.py <changed files>
 ```
 
-Then check four things, and tick them (or mark n/a) in the PR template:
+Then check five things, and tick them (or mark n/a) in the PR template:
 
 - **Decision:** was anything decided? It has a numbered record in `docs/decisions/` and a row in the log.
 - **Glossary:** did a new term, predictor, metric or source appear? It's defined in `docs/glossary.md`.
 - **BigQuery table log:** did a table appear, move or go away? Run `poetry run python scripts/bigquery_table_log.py --only <dataset.table prefix>` for your tables, fill in each `TODO`, and rerun until it reports no problems. Steps are at the top of `docs/bigquery_table_log.md`.
+- **Pipeline diagram:** recolour the boxes this issue changes in `docs/end_to_end_pipeline.md`, then run `python3 scripts/pipeline_status.py --closing <N>`. Fix everything it reports, including boxes for other issues that have started or closed since (ADR 0030).
 - **Concept:** did the work reopen or settle a question in `docs/concepts/`? That doc's "Current answer" and "Open points" are up to date.
 
-Send the PR summary (what changed, validation results, the four checks above, follow-ups) for [orchestrator review](#orchestrator-review) before showing it to the user and opening the PR.
+Send the PR summary (what changed, validation results, the five checks above, follow-ups) for [orchestrator review](#orchestrator-review) before showing it to the user and opening the PR.
 
 Re-execute a notebook only if its code or upstream logic changed. LOCO notebooks are slow (`02` ~8 min, `05` ~18 min); don't re-run them for markdown-only edits.
 

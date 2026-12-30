@@ -9,7 +9,9 @@ Proof of concept for a block-group crime-risk model. Start with
 - `docs/decisions/`: numbered decision records; `README.md` there is the log (status,
   date, superseded-by, issue).
 - `docs/concepts/`: long design questions with the options weighed and the current answer.
-- `docs/architecture.md`: module map, data flow and design vocabulary.
+- `docs/architecture.md`: module map, import rules and design principles.
+- `docs/end_to_end_pipeline.md`: sources to outputs, with what is built, in progress and not started.
+- `docs/bigquery_table_log.md`: every BigQuery table, what built it and its stage.
 - `docs/features/`: feature definitions, hypotheses and backlog.
 
 Doc file names describe their content; avoid generic names such as `CONTEXT`, `notes` or `misc`.
