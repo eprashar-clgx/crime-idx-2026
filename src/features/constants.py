@@ -43,4 +43,6 @@ class FeatureFamily:
 # Each family's port issue (#33) registers it here when its SQL lands.
 FEATURE_FAMILIES: dict[str, FeatureFamily] = {
     "city": FeatureFamily("city", issue=54),  # output is stg_city_bgs (ADR 0022)
+    # Outputs are stg_crime_incidents and bg_crime_counts; the target (#50) adds its steps here.
+    "crime": FeatureFamily("crime", depends_on=("city",), issue=49),
 }
