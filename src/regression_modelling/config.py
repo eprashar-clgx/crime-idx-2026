@@ -9,6 +9,12 @@ def source_parquet(name: str):
     return INTERIM_DIR / "sources" / f"{name}.parquet"
 
 
+def features_source_parquet(name: str):
+    """Cache of a SQL-built source (``backend="features"``), apart from the Python-built
+    parquet of the same name, which the data diffs still need."""
+    return INTERIM_DIR / "sources" / "features" / f"{name}.parquet"
+
+
 def agency_parquet(name: str):
     """Cache for agency-level (police-jurisdiction) artifacts (data/interim/agency/).
 

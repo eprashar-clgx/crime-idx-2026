@@ -148,14 +148,14 @@ FEATURE_SOURCES = {
         key_col="geoid",
         feature_cols=("unq_pawn_shops_clips",),
     ),
-    # Transit is materialized out-of-band by transit.build.build_all_transit (backend="file").
-    # Covers the 10 ingested cities only; null elsewhere on the national spine. feature_cols are
+    # Transit is built by src/features/transit/ into crime_features.bg_transit (ADR 0023).
+    # Covers the 20 model cities only; null elsewhere on the national spine. feature_cols are
     # the candidate BG predictors (docs/features/transit_eda_plan.md §5); the non-geo ones are
     # promoted to PREDICTOR_COLS, the risky (POI-geo) ones stay gated until the BQ pull lands.
     "transit": FeatureSource(
         name="transit",
-        backend="file",
-        location="build via regression_modelling.data_wrangling.transit.build_all_transit",
+        backend="features",
+        location="transit",
         key_col="geoid",
         feature_cols=(
             "transit_stop_count",
